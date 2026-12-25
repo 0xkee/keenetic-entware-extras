@@ -39,6 +39,7 @@ Autostart is turned on at install. zram comes up at boot (`S01sys-tune`).
 | `ZRAM_SIZE` | `""` | MB; empty = auto (RAM/4 if RAM < 256 MB, otherwise off), `0` = off |
 | `ZRAM_ALGO` | `lzo` | compression algorithm (`lzo`, `deflate`, `zstd` on 4.9-ndm) |
 | `ZRAM_PRIORITY` | `100` | swap priority |
+| `ZRAM_STOP_RESERVE` | `16` | MB of RAM that must stay available after zram is turned off; otherwise it goes off at the next reboot |
 
 A new size takes effect only after a reboot. On 4.9-ndm kernels, zram cannot
 be reset or unloaded live: `rmmod zram` reboots the router.

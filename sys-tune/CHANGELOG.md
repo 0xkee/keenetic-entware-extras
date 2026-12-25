@@ -7,6 +7,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- Turning zram off checks free RAM first: swapped data returns to RAM, and on a loaded 128 MB router it might not fit. If less than `ZRAM_STOP_RESERVE` MB (default 16) would remain, swap stays on until the next reboot and status shows `Off after reboot`
+
+### Fixed
+- A failed `swapoff` was reported as "off"
+
 ## [0.2.0] - 2026-12-26
 
 ### Changed

@@ -52,13 +52,22 @@ _st_pid="" _st_uptime_seconds=0
 _running="$_z_active"
 [ "$_enabled" -eq 0 ] && [ "$_z_want" -eq 0 ] && _running=0
 _z_word="Off"
-[ "$_z_active" -eq 0 ] && _z_word="On"
+_z_pending=1  # turned off, but swap stays on until reboot (see zram_stop)
+if [ "$_z_active" -eq 0 ]; then
+  _z_word="On"
+  if [ "$_enabled" -ne 0 ] || [ "$_z_want" -eq 0 ]; then
+    _z_pending=0
+    _z_word="Off after reboot"
+  fi
+fi
 
 # --- Checks ---
 STATUS_OK=0
 _z_mark="" _mem_mark="ok"
 if [ "$_enabled" -eq 0 ]; then
-  if [ "$_running" -eq 0 ]; then _z_mark="ok"; else _z_mark="fail"; STATUS_OK=1; fi
+  if [ "$_z_pending" -eq 0 ]; then _z_mark="warn"
+  elif [ "$_running" -eq 0 ]; then _z_mark="ok"
+  else _z_mark="fail"; STATUS_OK=1; fi
   status_check_result "zram" "$_z_mark"
 fi
 if [ "$_running" -eq 0 ]; then status_check_uptime "$PIDFILE"; fi
@@ -95,6 +104,7 @@ _text_buf="sys-tune status: ${_status_word}
 status_section "zram"
 if [ "$_z_active" -eq 0 ]; then
   status_line "Swap" "active, ${_z_size} MB, ${_z_algo}" "ok"
+  if [ "$_z_pending" -eq 0 ]; then status_line "Turned off" "after reboot (not enough free RAM now)"; fi
   status_line "Swapped" "${_z_orig} MB → ${_z_compr} MB (x${_z_ratio}), RAM used ${_z_used} MB"
 else
   status_line "Swap" "off" "$_z_mark"

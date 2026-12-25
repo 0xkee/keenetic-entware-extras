@@ -3,7 +3,7 @@
 # Currently: zram compressed swap (auto-sized on low-RAM routers).
 #
 # Actions:
-#   start   — set up zram swap (idempotent)
+#   start   — apply tweaks: zram swap, if this router needs it (idempotent)
 #   stop    — swapoff zram (module stays loaded: rmmod crashes 4.9-ndm kernel)
 #   restart — stop + start (size change still requires reboot)
 #   enable  — persistent on (init symlink) + start
@@ -46,6 +46,7 @@ zram_start() {
   _mb="$(zram_size_mb)"
   if [ "$_mb" -le 0 ]; then
     echo " zram: off (ZRAM_SIZE=${ZRAM_SIZE:-auto}, RAM $(mem_total_mb) MB)"
+    update_pid_file "$PIDFILE"  # applied: nothing to turn on
     return 0
   fi
   if zram_active; then
@@ -99,6 +100,8 @@ case "${1:-}" in
       zram_start
     else
       zram_stop
+      # Enabled with zram off: start only marks the tweaks as applied
+      if is_service_enabled "$INIT_NAME"; then zram_start; fi
     fi ;;
   enable)
     ln -sf "$INSTALL_DIR/init.d/$INIT_NAME" "/opt/etc/init.d/$INIT_NAME"

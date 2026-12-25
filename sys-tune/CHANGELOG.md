@@ -7,6 +7,15 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Changed
+- The WebUI toggle and `enabled` in status now mean "tweaks are on", regardless of zram. The service is running when its conditions are met: zram is on, or this router does not need it (enough RAM, or size `0`). Before, the toggle could not be turned on with 256 MB RAM or more
+- Status shows zram as one word, `On` or `Off`, instead of the explanation added in 0.1.1; size and memory figures appear only when zram is on
+
+### Fixed
+- Zero amounts of swapped data were highlighted as errors in the WebUI
+
 ## [0.1.1] - 2026-12-26
 
 ### Fixed

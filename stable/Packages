@@ -31,7 +31,7 @@ MD5sum: 0020d3993fe5fb61cdb9f8dc8364e9bc
 SHA256sum: 1f5fcd3d2265b9af88e0b4f70c7cb3d0b349de1953f0d650db220755c94cb902
 
 Package: keenetic-entware-extras
-Version: 0.19.2
+Version: 0.20.0
 Architecture: all
 Maintainer: 0xkee
 Depends: cron
@@ -47,13 +47,13 @@ Description: Shared shell libraries and CLI tools for keenetic-entware-extras.
  Base package for geo-split, smartdns-geo-conf, smartdns-redirect and others.
 Section: lib
 Priority: optional
-Filename: keenetic-entware-extras_0.19.2_all.ipk
-Size: 43388
-MD5sum: bda665e3d491ffed0ebd7a2988f0d5c3
-SHA256sum: 4540a7e7d066612fe5fd32fa42fd96021f37bb4ce6a1da9fd3afd9c4de7af237
+Filename: keenetic-entware-extras_0.20.0_all.ipk
+Size: 43581
+MD5sum: 5aee7c1d0dd445e33505c9533b2b8972
+SHA256sum: 54e90a234d2e98db9779198f1a328e37caaf581f282f9590af25cac8a7422b4c
 
 Package: net-check
-Version: 0.2.14
+Version: 0.2.15
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras, curl, bind-dig, iputils-ping
@@ -65,10 +65,10 @@ Description: Network connectivity diagnostics and degradation control.
  (delay, jitter, loss metrics per WAN path).
 Section: net
 Priority: optional
-Filename: net-check_0.2.14_all.ipk
-Size: 96780
-MD5sum: b6b3a9ead44e1c4d4add629aa2899c80
-SHA256sum: ca5ab0a4ed821831c081e9870bea5539207bd3d7ecdf780fd2351c744a20e81b
+Filename: net-check_0.2.15_all.ipk
+Size: 96855
+MD5sum: 81330a9576aa3ff98046e9739dd7a779
+SHA256sum: f3171cc04352e394a18a5c8d92a4bcbd779312f6c2cc3057521125b20dbed0c6
 
 Package: smartdns-geo-conf
 Version: 0.15.1

@@ -53,10 +53,10 @@ MD5sum: 4fdf82d73441e131245dce512c186c07
 SHA256sum: 0e4d856831f0ce01c8409614974ceb6d2dabe79ef68864a793d8b0517d75a61f
 
 Package: net-check
-Version: 0.2.15
+Version: 0.2.16
 Architecture: all
 Maintainer: 0xkee
-Depends: keenetic-entware-extras, curl, bind-dig, iputils-ping
+Depends: keenetic-entware-extras (>= 0.21.1), curl, bind-dig, iputils-ping
 Recommends: netcat, openssl-util, traceroute
 Description: Network connectivity diagnostics and degradation control.
  End-to-end reachability verification across WAN interfaces,
@@ -65,10 +65,10 @@ Description: Network connectivity diagnostics and degradation control.
  (delay, jitter, loss metrics per WAN path).
 Section: net
 Priority: optional
-Filename: net-check_0.2.15_all.ipk
-Size: 96855
-MD5sum: 81330a9576aa3ff98046e9739dd7a779
-SHA256sum: f3171cc04352e394a18a5c8d92a4bcbd779312f6c2cc3057521125b20dbed0c6
+Filename: net-check_0.2.16_all.ipk
+Size: 96743
+MD5sum: df0482eb89b4d2b4bb83c08dff656a0b
+SHA256sum: 8fcbe470bba09f38dd80ab310144ef9b38f3df9b9db8b86be983b37d905f4fec
 
 Package: smartdns-geo-conf
 Version: 0.15.1

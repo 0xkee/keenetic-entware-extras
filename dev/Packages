@@ -31,7 +31,7 @@ MD5sum: 0020d3993fe5fb61cdb9f8dc8364e9bc
 SHA256sum: 1f5fcd3d2265b9af88e0b4f70c7cb3d0b349de1953f0d650db220755c94cb902
 
 Package: keenetic-entware-extras
-Version: 0.21.1
+Version: 0.22.0
 Architecture: all
 Maintainer: 0xkee
 Depends: cron
@@ -47,10 +47,10 @@ Description: Shared shell libraries and CLI tools for keenetic-entware-extras.
  Base package for geo-split, smartdns-geo-conf, smartdns-redirect and others.
 Section: lib
 Priority: optional
-Filename: keenetic-entware-extras_0.21.1_all.ipk
-Size: 45317
-MD5sum: 4fdf82d73441e131245dce512c186c07
-SHA256sum: 0e4d856831f0ce01c8409614974ceb6d2dabe79ef68864a793d8b0517d75a61f
+Filename: keenetic-entware-extras_0.22.0_all.ipk
+Size: 45870
+MD5sum: bee6f2f1f7f2fbe6d8622212ff79417d
+SHA256sum: e7c21d3c3b7169e94ede4574ebc4f2e1b930eece4e9e003a0e316ad8fddc1a2b
 
 Package: net-check
 Version: 0.2.16

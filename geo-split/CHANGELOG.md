@@ -5,6 +5,17 @@ All notable changes to `geo-split` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.20.0] - 2026-12-26
+
+### Changed
+- Domain IPs are re-resolved in background ~10 s after service start (boot, restart, package upgrade), as soon as DNS answers. Previously they waited for cron until the cache was an hour old
+- `start` no longer waits for domain resolution: tables are filled from cache and rules attached right away
+
+### Fixed
+- Domain table stayed empty after boot when the cache was stale and DNS was down or the IPs had not changed
+- Interface hook could ignore events after boot: its lock file survived the reboot (moved to `/tmp`)
+- Parallel domain updates no longer share temp files
+
 ## [0.19.1] - 2026-09-27
 
 ### Added

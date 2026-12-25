@@ -21,11 +21,16 @@ case "${1:-}" in
     # Parallel: subnets and domains use separate temp files, batch files and tables
     # (no conflicts after table separation refactor)
     "$SCRIPTS/update-subnets.sh" &
-    "$SCRIPTS/update-domains.sh" &
+    "$SCRIPTS/update-domains.sh" --cached &
     wait
     # Connect LAN to tables
     "$SCRIPTS/attach-rules.sh"
     update_pid_file "$PIDFILE"
+    # Cached IPs may be outdated: re-resolve domains in background once DNS answers
+    (
+      trap '' HUP
+      exec nice -n "${REFRESH_NICE_ADJUST:-0}" "$SCRIPTS/update-domains.sh" --startup
+    ) </dev/null >/dev/null 2>&1 &
     ;;
   stop)
     echo "Stopping geo-split..."

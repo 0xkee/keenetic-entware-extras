@@ -314,6 +314,11 @@ main() {
     return 0
   fi
 
+  # Fill an empty table from cache first: update below may be slow or fail
+  if [ -s "$SUBNET_LIST_FILE" ] && ! is_table_filled "$SUBNET_ROUTE_TABLE"; then
+    _fill_subnet_table
+  fi
+
   if [ "$arg" = "--force" ] || ! is_cache_fresh "$SUBNET_LIST_FILE" "$MAX_CACHE_AGE"; then
     local t_start t_end
     t_start=$(date +%s)
@@ -331,12 +336,7 @@ main() {
     return 0
   fi
 
-  # Cache fresh — only refill if table is empty (e.g. after restart)
-  if is_table_filled "$SUBNET_ROUTE_TABLE"; then
-    log "Subnet cache fresh, table $SUBNET_ROUTE_TABLE already filled — skipping"
-    return 0
-  fi
-  _fill_subnet_table
+  log "Subnet cache fresh — skipping"
   return 0
 }
 

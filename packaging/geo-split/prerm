@@ -22,7 +22,9 @@ rm -f /opt/tmp/geo-routes.*.batch
 rm -f /opt/tmp/geo-split-table-*.filled
 rm -f /opt/tmp/geo-split.pid
 rm -f /opt/tmp/geo-split-last-iface
+rm -f /tmp/geo-split-hook.lock
 # Legacy cleanup (old path)
+rm -f /opt/tmp/geo-split-hook.lock
 rm -f /tmp/geo-routes.*.batch
 rm -f /tmp/geo-split-table-*.filled
 rm -f /tmp/geo-split.pid

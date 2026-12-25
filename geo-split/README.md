@@ -76,12 +76,12 @@ The project intentionally avoids iptables mangle/MARK as they conflict with per-
 
 ### Boot flow (`S99geo-split start`)
 
-Sequential execution (cold start: sequential to avoid temp-file conflicts on routers with limited RAM):
-
 ```
-1. update-subnets.sh  — checks cache, downloads if stale, populates subnet table
-2. update-domains.sh  — checks cache, resolves if stale, populates domain table
-3. attach-rules.sh    — attaches ip rules for all ifaces from ROUTE_IN
+1. update-subnets.sh & update-domains.sh --cached  (parallel) — fill both tables from cache;
+   the subnet list is rebuilt only if missing or stale
+2. attach-rules.sh              — attaches ip rules for all ifaces from ROUTE_IN
+3. update-domains.sh --startup  — background: after 10 s re-resolves all domains as soon as
+   DNS answers (waits up to 2 min, then leaves it to cron)
 ```
 
 ### Cron flow (`S99geo-split refresh`, every 15 min)

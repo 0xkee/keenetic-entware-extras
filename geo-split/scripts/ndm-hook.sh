@@ -20,8 +20,9 @@ _CONFIG_DIR="$HOOK_DIR/../config"
 is_service_enabled "S99geo-split" || exit 0
 [ "${1:-}" != "hook" ] && exit 0
 
-# Lock file (tmpfs) for background dedup
-LOCK="/opt/tmp/geo-split-hook.lock"
+# Lock file for background dedup. Must be on tmpfs: a lock that survives a reboot
+# looks "young" until NTP sets the clock, so the hook skips events
+LOCK="/tmp/geo-split-hook.lock"
 
 # ── Determine target interface mode ────────────────────────────────
 TARGET_IFACE=""

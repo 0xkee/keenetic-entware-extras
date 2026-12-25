@@ -71,20 +71,20 @@ MD5sum: df0482eb89b4d2b4bb83c08dff656a0b
 SHA256sum: 8fcbe470bba09f38dd80ab310144ef9b38f3df9b9db8b86be983b37d905f4fec
 
 Package: smartdns-geo-conf
-Version: 0.15.1
+Version: 0.16.0
 Architecture: all
 Maintainer: 0xkee
-Depends: keenetic-entware-extras, smartdns, ca-certificates, bind-dig
+Depends: keenetic-entware-extras (>= 0.21.0), smartdns, ca-certificates, bind-dig
 Description: SmartDNS configuration for DNS splitting by geo-zones on Keenetic/Entware.
  Configurable DNS zones (RU, EAEU, CIS, BRICS, EU, etc.) with per-country
  DNS server presets. International DNS via tunnel interfaces (MITM protection).
  Toggle: enable/disable split-DNS. Init: S37smartdns-conf.
 Section: net
 Priority: optional
-Filename: smartdns-geo-conf_0.15.1_all.ipk
-Size: 44868
-MD5sum: d8bfb255ddbf0dafecaef2b83af61e3f
-SHA256sum: 597dfcd64c16c96a544bc12e46c841fa275d2ec6833d39752485838a619c2b78
+Filename: smartdns-geo-conf_0.16.0_all.ipk
+Size: 45882
+MD5sum: 4a8dedfcef2cec563cf20ee075f6be7e
+SHA256sum: 8f4426763b6fb459d01687c7e4735d1dc4777e83dee0be33dcbc98ef038a3e90
 
 Package: smartdns-redirect
 Version: 0.6.5

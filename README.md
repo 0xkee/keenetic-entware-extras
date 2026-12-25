@@ -13,6 +13,7 @@ A set of `.ipk` packages for Keenetic routers with Entware. Makes routing smarte
 - ⚡ **Faster DNS for all devices** — clients get DNS responses directly, skipping the default proxy
 - 🔍 **Network diagnostics** — one command checks if traffic goes where it should, detects anomalies, tests DNS integrity
 - 📊 **Web dashboard** — monitor everything from your browser, edit configs, integrates into stock Keenetic UI
+- 🛠 **System tweaks** — router tuning in one package; for now, compressed swap that keeps 128 MB routers responsive
 
 ## Packages
 
@@ -79,6 +80,18 @@ Web panel on port `:8080` with live status of all services. Config editor with v
 
 → [Details](webui/README.md) · [User Manual (RU)](webui/docs/user-manual.ru.md)
 
+### 🛠 sys-tune
+
+**System tweaks for the router.**
+
+A home for system-level tweaks, with status and settings in the web dashboard. It has one tweak so far:
+
+- **zram swap** — compressed swap in RAM, using the module that ships with the firmware. Turns itself on when the router has less than 256 MB RAM; the size is automatic (a quarter of RAM) or your own. On a 128 MB router it cut system CPU load from 70% to 8% and stopped out-of-memory kills.
+
+Currently available in the `dev` channel only.
+
+→ [Details](sys-tune/README.md) · [User Manual (RU)](sys-tune/docs/user-manual.ru.md)
+
 ## Installation
 
 ### Prerequisites
@@ -123,6 +136,9 @@ opkg update
 
 # Install (dependencies are resolved automatically)
 opkg install geo-split smartdns-geo-conf smartdns-redirect net-check webui
+
+# System tweaks: zram swap (dev channel only for now)
+opkg install sys-tune
 ```
 
 See [repository docs](releases/README.md) for channels (stable/dev), switching, and updating.
@@ -141,7 +157,15 @@ Or force reinstall of specific packages:
 curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --force geo-split webui
 ```
 
-Or manually via opkg:
+Entware's own packages (busybox, curl, nginx, …) are upgraded separately: choose `S` in the installer menu, or run
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --upgrade-system
+```
+
+After that the installer restarts webui and SmartDNS if they were affected, and keeps the stock Entware nginx disabled. The `--upgrade-system` flag does not ask for confirmation.
+
+Or upgrade everything manually via opkg:
 
 ```sh
 opkg update && opkg upgrade
@@ -158,7 +182,7 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 Or manually:
 
 ```sh
-opkg remove webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data
+opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data
 opkg remove keenetic-entware-extras
 sed -i '/kee/d' /opt/etc/opkg.conf
 ```
@@ -182,6 +206,7 @@ For bug reports — collects full system info (safe, no passwords or keys):
 
 - Keenetic router with **Entware** installed
 - **KeeneticOS 5.0+**
+- **RAM:** 128 MB supported, 256 MB or more recommended. On 128 MB routers, installing [sys-tune](#-sys-tune) is strongly recommended
 - All package dependencies are installed automatically via opkg
 
 ## License

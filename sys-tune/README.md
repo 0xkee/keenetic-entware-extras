@@ -12,7 +12,7 @@ pressure it drops code pages instead and keeps re-reading them from squashfs.
 The result is thrashing: 70–90% sys CPU, OOM kills, and RCI/WebUI timeouts.
 With zram, the kernel compresses cold memory (~2.5:1) and keeps code resident.
 
-Measured on KN-2310 (124 MB, KeeneticOS 5.2):
+Measured on a 128 MB router (KeeneticOS 5.2):
 
 | Metric | without zram | zram 16 MB |
 |--------|--------------|------------|

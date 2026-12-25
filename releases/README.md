@@ -48,6 +48,7 @@ opkg update && opkg upgrade
 | `smartdns-redirect` | DNS redirect with netfilter hooks |
 | `net-check` | Network connectivity diagnostics |
 | `webui` | Web dashboard (nginx + Lua) |
+| `sys-tune` | System tweaks, currently zram swap for low-RAM routers (`dev` channel only for now) |
 
 All packages are `Architecture: all` — compatible with any Entware-supported Keenetic router (mipsel, mips, aarch64).
 
@@ -68,6 +69,9 @@ opkg install net-check
 
 # Web dashboard
 opkg install webui
+
+# System tweaks, currently zram swap (dev channel only for now)
+opkg install sys-tune
 ```
 
 ## Update
@@ -80,6 +84,7 @@ opkg update && opkg upgrade
 
 ```sh
 # Remove individual packages
+opkg remove sys-tune
 opkg remove webui
 opkg remove net-check
 opkg remove smartdns-redirect smartdns-geo-conf

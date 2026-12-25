@@ -137,7 +137,7 @@ installed_pkg_version() {
 }
 
 # Total physical RAM in MB (MemTotal from /proc/meminfo).
-# Used for low-RAM tuning (e.g. KN-2310: 124 MB → 121).
+# Used for low-RAM tuning (e.g. 128 MB router: 121).
 # Env: _MEMINFO - override meminfo path (tests)
 # stdout: integer MB, or 0 if unavailable
 mem_total_mb() {

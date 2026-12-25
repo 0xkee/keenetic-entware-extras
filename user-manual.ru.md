@@ -21,7 +21,7 @@
 
 ### Зачем нужен
 
-Этот пакет **обязателен** для работы всех остальных модулей проекта (geo-split, smartdns-geo-conf, smartdns-redirect, webui). Устанавливается первым.
+Этот пакет **обязателен** для работы всех остальных модулей проекта (geo-split, smartdns-geo-conf, smartdns-redirect, net-check, webui, sys-tune). Устанавливается первым.
 
 ---
 
@@ -29,6 +29,7 @@
 
 - Роутер Keenetic с установленным **Entware** — [инструкция по установке Entware](https://help.keenetic.com/hc/ru/articles/360021214160)
 - **KeeneticOS 5.0+**
+- **RAM:** 128 МБ поддерживается, рекомендуется 256 МБ и больше. На роутерах со 128 МБ настоятельно рекомендуется установить `sys-tune`
 
 ### Программные зависимости
 
@@ -193,6 +194,7 @@ opkg install smartdns-geo-conf
 opkg install smartdns-redirect
 opkg install net-check
 opkg install webui
+opkg install sys-tune   # системные твики, сейчас это zram-swap; пока только в канале dev
 ```
 
 ### Зависимости между модулями
@@ -204,7 +206,8 @@ keenetic-entware-extras  ← обязательная база для всех
   ├── smartdns-geo-conf
   ├── smartdns-redirect
   ├── net-check
-  └── webui
+  ├── webui
+  └── sys-tune
 ```
 
 ---
@@ -223,7 +226,15 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --force geo-split webui
 ```
 
-Или вручную через opkg:
+Системные пакеты Entware (busybox, curl, nginx и другие) обновляются отдельно: пункт `S` в меню установщика или команда
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --upgrade-system
+```
+
+В меню установщик показывает список пакетов с версиями и просит подтверждения; с флагом `--upgrade-system` обновление начинается сразу. Затем он перезапускает webui и SmartDNS, если обновились nginx или smartdns, и оставляет штатный nginx из Entware выключенным. Остальные службы перейдут на новые версии после перезапуска, поэтому потом лучше перезагрузить роутер.
+
+Или всё сразу вручную через opkg:
 
 ```sh
 opkg update && opkg upgrade
@@ -245,7 +256,7 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 
 ```sh
 # Удалить модули
-opkg remove webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data
+opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data
 
 # Удалить базовый пакет (последним)
 opkg remove keenetic-entware-extras

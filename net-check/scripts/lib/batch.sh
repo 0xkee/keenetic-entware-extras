@@ -39,7 +39,7 @@ _auto_batch_size() {
   # --- Memory cap & boost (single formula, no hard thresholds) ---
   # ~15MB per batch slot (curl + TLS per interface, conservative estimate).
   # mem_cap = how many slots available RAM can sustain (minimum 1).
-  # Cap prevents OOM on low-RAM (e.g. KN-2310 124MB); boost helps on high-RAM.
+  # Cap prevents OOM on low-RAM (e.g. 128 MB routers); boost helps on high-RAM.
   _mem_avail_mb=$(awk '/^MemAvailable:/{printf "%d", $2/1024}' /proc/meminfo 2>/dev/null) || _mem_avail_mb=0
   [ -z "$_mem_avail_mb" ] && _mem_avail_mb=0
   _mem_cap=$(( _mem_avail_mb / 15 ))

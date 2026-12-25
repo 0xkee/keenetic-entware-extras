@@ -5,6 +5,23 @@ All notable changes to `keenetic-entware-extras` (base package) are documented h
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [Unreleased]
+
+### Added
+- `scripts/install.sh`: `--upgrade` flag — updates only the installed packages, without the menu (same as `P`). Can be combined with `--upgrade-system`
+
+### Changed
+- `scripts/install.sh`: exit code is 1 if a package failed to install or be removed; with command-line arguments also if a package is unknown or not in the channel. It used to be 0
+- `scripts/install.sh`: the menu hint names the right key — `P` for updates, `A` only when there are packages to install. `P` comes first, `A` is hidden when nothing is left to install, and "Everything available is installed and up to date" is shown when there is nothing to do
+- `scripts/install.sh`: `F` without numbers reinstalls only installed packages; it used to install the missing ones too. `--force --all` still covers all packages
+- `scripts/install.sh`: `A` also updates hidden dependencies (`geo-split-data`, `aggregate6`)
+
+### Fixed
+- `scripts/install.sh`: uninstall left `aggregate6` on the router
+- `scripts/install.sh`: uninstall reported "removed" even when `opkg remove` failed
+- `scripts/install.sh`: `U` in the menu removed everything without asking — it now lists the packages and asks for confirmation. The `--uninstall` flag still does not ask
+- `scripts/install.sh`: Enter or a typo in the channel prompt switched to `stable` — the current channel is now kept
+
 ## [0.23.0] - 2026-12-26
 
 ### Added

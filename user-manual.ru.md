@@ -220,6 +220,12 @@ keenetic-entware-extras  ← обязательная база для всех
 curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh
 ```
 
+Обновить установленные пакеты без меню:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --upgrade
+```
+
 Принудительная переустановка конкретных пакетов:
 
 ```sh
@@ -258,7 +264,7 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 
 ```sh
 # Удалить модули
-opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data
+opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6
 
 # Удалить базовый пакет (последним)
 opkg remove keenetic-entware-extras

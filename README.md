@@ -146,6 +146,12 @@ Re-run the install script — it detects already installed packages and upgrades
 curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh
 ```
 
+Or update the installed packages without the menu:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --upgrade
+```
+
 Or force reinstall of specific packages:
 
 ```sh
@@ -179,7 +185,7 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 Or manually:
 
 ```sh
-opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data
+opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6
 opkg remove keenetic-entware-extras
 sed -i '/kee/d' /opt/etc/opkg.conf
 ```

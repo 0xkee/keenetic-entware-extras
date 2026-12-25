@@ -7,9 +7,11 @@
 #   Stable channel: curl -fsSL ... | sh -s -- --stable --all
 #   Dev channel:    curl -fsSL ... | sh -s -- --dev --all
 #   Force reinstall: curl -fsSL ... | sh -s -- --force --all
+#   Update installed: curl -fsSL ... | sh -s -- --upgrade
 #   Entware system packages: curl -fsSL ... | sh -s -- --upgrade-system
 #   Uninstall:    curl -fsSL ... | sh -s -- --uninstall
-#   Direct:       sh install.sh [--force] [--stable|--dev] [--upgrade-system] [--all | --uninstall | package-names...]
+#   Direct:       sh install.sh [--force] [--stable|--dev] [--upgrade] [--upgrade-system] [--all | --uninstall | package-names...]
+# Exit code: 1 if any package failed, is not in the channel, or is unknown
 set -eu
 
 FEED_BASE="https://0xkee.github.io/keenetic-entware-extras"
@@ -28,6 +30,21 @@ warn() { echo "⚠️  $*" >&2; }
 # Indent opkg output for readability (line-buffered for real-time streaming)
 indent() { while IFS= read -r line; do printf '     %s\n' "$line"; done; }
 
+# Ask a yes/no question on the terminal (stdin may be a pipe); default is No
+confirm() {
+    local answer
+    printf "  %s [y/N]: " "$1" >&2
+    if [ -t 0 ]; then
+        read -r answer
+    else
+        read -r answer </dev/tty
+    fi
+    case "$answer" in
+        [Yy]|[Yy][Ee][Ss]) return 0 ;;
+    esac
+    return 1
+}
+
 # ── Counters ─────────────────────────────────────────────────────
 INSTALLED=0
 UPGRADED=0
@@ -35,6 +52,7 @@ SKIPPED=0
 UNAVAILABLE=0
 FAILED=0
 REMOVED=0
+UNKNOWN=0
 
 # ── Package catalog ──────────────────────────────────────────────
 # Format: name|description (one entry per line)
@@ -208,7 +226,7 @@ prompt_channel() {
     echo "  1)  stable   — recommended, tested releases"
     echo "  2)  dev      — bleeding edge, latest builds"
     echo ""
-    printf "  Current: %s. Choose [1/2]: " "$CHANNEL" >&2
+    printf "  Current: %s. Choose [1/2], Enter = keep: " "$CHANNEL" >&2
     if [ -t 0 ]; then
         read -r ch_choice
     else
@@ -217,7 +235,9 @@ prompt_channel() {
 
     case "$ch_choice" in
         2|[Dd]|[Dd][Ee][Vv])  CHANNEL="dev" ;;
-        1|[Ss]|*)             CHANNEL="stable" ;;
+        1|[Ss]|[Ss][Tt][Aa][Bb][Ll][Ee]) CHANNEL="stable" ;;
+        "") return 0 ;;
+        *)  warn "Unknown channel: $ch_choice (keeping $CHANNEL)"; return 0 ;;
     esac
     echo ""
     add_feed
@@ -525,7 +545,6 @@ entware_reachable() {
 
 # List pending upgrades and ask for confirmation
 confirm_system_upgrade() {
-    local answer
     echo ""
     echo "  📦 Entware system packages to upgrade:"
     echo ""
@@ -537,16 +556,7 @@ confirm_system_upgrade() {
     echo "  💾 Free space on /opt: $(df -h /opt | awk 'END {print $(NF-2)}')"
     echo "  Do not interrupt the upgrade or power off the router."
     echo ""
-    printf "  Continue? [y/N]: " >&2
-    if [ -t 0 ]; then
-        read -r answer
-    else
-        read -r answer </dev/tty
-    fi
-    case "$answer" in
-        [Yy]|[Yy][Ee][Ss]) return 0 ;;
-    esac
-    return 1
+    confirm "Continue?"
 }
 
 # Upgraded packages bring back files and daemons that our packages manage
@@ -654,19 +664,25 @@ run_selection() {
 
 # ── Package removal ──────────────────────────────────────────────
 # Removal order: reverse of catalog (webui first, base last)
-# geo-split-data is added explicitly since it's not in the menu catalog
-UNINSTALL_ORDER="sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data keenetic-entware-extras"
+# geo-split-data and aggregate6 are added explicitly: they are not in the menu
+UNINSTALL_ORDER="sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6 keenetic-entware-extras"
+
+is_installed() {
+    opkg status "$1" 2>/dev/null | grep -q "^Status:.* installed"
+}
 
 remove_pkg() {
     pkg="$1"
-    if ! opkg status "$pkg" 2>/dev/null | grep -q "^Status:.*installed"; then
+    if ! is_installed "$pkg"; then
         echo "  ⏭  $pkg — not installed"
         SKIPPED=$((SKIPPED + 1))
         return 0
     fi
 
     echo "  🗑  $pkg"
-    if opkg remove "$pkg" 2>&1 | indent; then
+    # The pipe hides opkg's exit code, so check the result
+    opkg remove "$pkg" 2>&1 | indent
+    if ! is_installed "$pkg"; then
         echo "  ✅ $pkg — removed"
         REMOVED=$((REMOVED + 1))
     else
@@ -683,6 +699,20 @@ remove_feed() {
         echo "  ⏭  Feed '${FEED_NAME}' not found in opkg.conf"
     fi
     sed -i "/^src\/gz ${AGGR6_FEED_NAME} /d" /opt/etc/opkg.conf
+}
+
+# List what will be removed and ask for confirmation
+confirm_uninstall() {
+    echo ""
+    echo "  🗑  These packages and the opkg feed will be removed:"
+    echo ""
+    for pkg in $UNINSTALL_ORDER; do
+        if pkg_installed_ver "$pkg" | grep -q .; then
+            echo "      $pkg"
+        fi
+    done
+    echo ""
+    confirm "Uninstall everything?"
 }
 
 do_uninstall() {
@@ -767,18 +797,16 @@ show_menu() {
         echo "      + dependency updates: $_hidden_upgr_list"
     fi
 
-    # Summary hint for updates/new packages
-    if [ "$_menu_upgr_count" -gt 0 ] || [ "$_menu_new_count" -gt 0 ]; then
-        echo ""
-        hint="  💡"
-        if [ "$_menu_upgr_count" -gt 0 ]; then
-            hint="$hint ${_menu_upgr_count} update(s)"
-        fi
-        if [ "$_menu_new_count" -gt 0 ]; then
-            [ "$_menu_upgr_count" -gt 0 ] && hint="$hint,"
-            hint="$hint ${_menu_new_count} new"
-        fi
-        echo "${hint} — choose packages or press A to install all"
+    # Summary hint: what is pending and which key does it
+    echo ""
+    if [ "$_menu_upgr_count" -gt 0 ] && [ "$_menu_new_count" -gt 0 ]; then
+        echo "  💡 Updates: ${_menu_upgr_count}, not installed: ${_menu_new_count} — press P to update, A to update and install the rest"
+    elif [ "$_menu_upgr_count" -gt 0 ]; then
+        echo "  💡 Updates: ${_menu_upgr_count} — press P to update"
+    elif [ "$_menu_new_count" -gt 0 ]; then
+        echo "  💡 Not installed: ${_menu_new_count} — enter package numbers or press A to install all"
+    elif [ -n "$_feed_versions" ]; then
+        echo "  ✅ Everything available is installed and up to date"
     fi
 
     # Entware system packages (upgraded separately from ours)
@@ -791,14 +819,23 @@ show_menu() {
     fi
 
     echo ""
-    echo "  A)  Install all packages"
+    # Only the options that have something to do; A without new packages equals P
     if [ "$_menu_upgr_count" -gt 0 ]; then
-        echo "  P)  Upgrade ${_menu_upgr_count} package(s)"
+        echo "  P)  Update installed packages (${_menu_upgr_count})"
+    fi
+    if [ "$_menu_new_count" -gt 0 ]; then
+        if [ "$_menu_upgr_count" -gt 0 ]; then
+            echo "  A)  Update and install all packages"
+        else
+            echo "  A)  Install all packages"
+        fi
     fi
     if [ "$_sys_upgr_count" -gt 0 ]; then
-        echo "  S)  Upgrade ${_sys_upgr_count} Entware system package(s)"
+        echo "  S)  Update Entware system packages (${_sys_upgr_count})"
     fi
-    echo "  F)  Force reinstall all packages"
+    if [ -n "$(installed_pkgs)" ]; then
+        echo "  F)  Force reinstall installed packages"
+    fi
     echo "  C)  Change channel (stable/dev)"
     echo "  U)  Uninstall all packages"
     echo "  Q)  Quit"
@@ -807,7 +844,7 @@ show_menu() {
 
 read_choice() {
     # Prompt goes to stderr so it is not captured by $()
-    printf "  Choose one or more, done in the order entered (e.g. s p 7), q=quit: " >&2
+    printf "  Choose one or more, done in the order entered (e.g. s p 7), Enter = quit: " >&2
     if [ -t 0 ]; then
         read -r choice
     else
@@ -825,18 +862,27 @@ available_pkgs() {
     done
 }
 
+# Installed packages of the catalog
+installed_pkgs() {
+    for pkg in $ALL_PKGS; do
+        if pkg_installed_ver "$pkg" | grep -q .; then
+            printf "%s " "$pkg"
+        fi
+    done
+}
+
 # Parse a menu answer or command-line packages, in any combination.
 # Sets: SEL_ITEMS  — packages and "@system" (Entware system packages),
 #                    in the order entered, without duplicates
 #       SEL_ACTION — c, u or q: works only on its own
-#       FORCE      — true with f (alone: all packages)
+#       FORCE      — true with f (alone: all installed packages)
 parse_choice() {
     local token add item all_forced=false
     SEL_ITEMS="" SEL_ACTION=""
     for token in $(echo "$1" | tr ',' ' '); do
         add=""
         case "$token" in
-            [Aa]|[Aa][Ll][Ll]|--all) add=$(available_pkgs) ;;
+            [Aa]|[Aa][Ll][Ll]|--all) add="$(available_pkgs)$(upgradable_pkgs)" ;;
             [Pp])
                 add=$(upgradable_pkgs)
                 [ -n "$add" ] || info "Our packages are up to date"
@@ -848,12 +894,18 @@ parse_choice() {
             [Qq]) SEL_ACTION="${SEL_ACTION}q" ;;
             [1-9]|[1-9][0-9])
                 add=$(pkg_name "$token")
-                [ -n "$add" ] || warn "Unknown package number: $token (skipping)"
+                if [ -z "$add" ]; then
+                    warn "Unknown package number: $token (skipping)"
+                    UNKNOWN=$((UNKNOWN + 1))
+                fi
                 ;;
             *)
                 case " $KEE_ALL_PKGS " in
                     *" $token "*) add="$token" ;;
-                    *) warn "Unknown option: $token (skipping)" ;;
+                    *)
+                        warn "Unknown option: $token (skipping)"
+                        UNKNOWN=$((UNKNOWN + 1))
+                        ;;
                 esac
                 ;;
         esac
@@ -866,7 +918,11 @@ parse_choice() {
     done
     if $all_forced; then
         case "$SEL_ITEMS" in
-            ""|@system) SEL_ITEMS="${SEL_ITEMS:+$SEL_ITEMS }$(available_pkgs)" ;;
+            ""|@system)
+                add=$(installed_pkgs)
+                [ -n "$add" ] || info "No installed packages to reinstall"
+                SEL_ITEMS="${SEL_ITEMS}${SEL_ITEMS:+${add:+ }}$add"
+                ;;
         esac
     fi
 }
@@ -899,6 +955,7 @@ main() {
             --stable)    CHANNEL="stable" ;;
             --dev)       CHANNEL="dev" ;;
             --uninstall) UNINSTALL=true ;;
+            --upgrade)   remaining="${remaining:+$remaining }p" ;;
             --upgrade-system) remaining="${remaining:+$remaining }s" ;;
             *)           remaining="${remaining:+$remaining }$arg" ;;
         esac
@@ -911,6 +968,7 @@ main() {
     # Non-interactive uninstall
     if $UNINSTALL; then
         do_uninstall
+        [ "$FAILED" -eq 0 ] || exit 1
         exit 0
     fi
 
@@ -927,10 +985,12 @@ main() {
         [ -z "$SEL_ACTION" ] || die "c, u and q work only in the menu"
         if [ -z "$SEL_ITEMS" ]; then
             info "Nothing to install"
+            [ "$UNKNOWN" -eq 0 ] || exit 1
             exit 0
         fi
         run_selection "$SEL_ITEMS"
         show_summary
+        [ $((FAILED + UNAVAILABLE + UNKNOWN)) -eq 0 ] || exit 1
         exit 0
     fi
 
@@ -960,7 +1020,7 @@ main() {
                 fi
                 case "$SEL_ACTION" in
                     c) prompt_channel; cache_version_info; continue ;;
-                    u) do_uninstall; exit 0 ;;
+                    u) confirm_uninstall || continue; do_uninstall; break ;;
                     q) echo "  Bye!"; exit 0 ;;
                 esac
                 ;;
@@ -986,6 +1046,7 @@ main() {
         show_summary
         break
     done
+    [ "$FAILED" -eq 0 ] || exit 1
 }
 
 main "$@"

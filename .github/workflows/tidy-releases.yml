@@ -1,0 +1,26 @@
+name: Tidy releases
+
+# Pre-release marks and deletion of old releases (git tags stay).
+# Runs after every release and promotion, or manually.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  tidy:
+    name: Tidy releases
+    runs-on: ubuntu-latest
+    concurrency:
+      group: tidy-releases
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update marks, delete old releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/tidy-releases.sh --apply

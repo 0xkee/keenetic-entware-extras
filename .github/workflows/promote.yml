@@ -62,3 +62,9 @@ jobs:
           PKG="${{ inputs.package }}"
           git commit -m "stable: promote ${PKG:-all packages}"
           git push origin gh-pages
+
+  tidy:
+    needs: promote
+    permissions:
+      contents: write
+    uses: ./.github/workflows/tidy-releases.yml

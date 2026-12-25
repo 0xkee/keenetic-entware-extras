@@ -31,7 +31,7 @@ MD5sum: 0020d3993fe5fb61cdb9f8dc8364e9bc
 SHA256sum: 1f5fcd3d2265b9af88e0b4f70c7cb3d0b349de1953f0d650db220755c94cb902
 
 Package: keenetic-entware-extras
-Version: 0.20.0
+Version: 0.23.0
 Architecture: all
 Maintainer: 0xkee
 Depends: cron
@@ -47,16 +47,16 @@ Description: Shared shell libraries and CLI tools for keenetic-entware-extras.
  Base package for geo-split, smartdns-geo-conf, smartdns-redirect and others.
 Section: lib
 Priority: optional
-Filename: keenetic-entware-extras_0.20.0_all.ipk
-Size: 43581
-MD5sum: 5aee7c1d0dd445e33505c9533b2b8972
-SHA256sum: 54e90a234d2e98db9779198f1a328e37caaf581f282f9590af25cac8a7422b4c
+Filename: keenetic-entware-extras_0.23.0_all.ipk
+Size: 46313
+MD5sum: 45c8ce1ca23bf2c54ec7c13f0b35c6d0
+SHA256sum: f898e4a09c9d0ce0c17a195b3b1e2f9eebe0efd7df7c0da207a66076971ef201
 
 Package: net-check
-Version: 0.2.15
+Version: 0.2.16
 Architecture: all
 Maintainer: 0xkee
-Depends: keenetic-entware-extras, curl, bind-dig, iputils-ping
+Depends: keenetic-entware-extras (>= 0.21.1), curl, bind-dig, iputils-ping
 Recommends: netcat, openssl-util, traceroute
 Description: Network connectivity diagnostics and degradation control.
  End-to-end reachability verification across WAN interfaces,
@@ -65,26 +65,26 @@ Description: Network connectivity diagnostics and degradation control.
  (delay, jitter, loss metrics per WAN path).
 Section: net
 Priority: optional
-Filename: net-check_0.2.15_all.ipk
-Size: 96855
-MD5sum: 81330a9576aa3ff98046e9739dd7a779
-SHA256sum: f3171cc04352e394a18a5c8d92a4bcbd779312f6c2cc3057521125b20dbed0c6
+Filename: net-check_0.2.16_all.ipk
+Size: 96743
+MD5sum: df0482eb89b4d2b4bb83c08dff656a0b
+SHA256sum: 8fcbe470bba09f38dd80ab310144ef9b38f3df9b9db8b86be983b37d905f4fec
 
 Package: smartdns-geo-conf
-Version: 0.15.1
+Version: 0.16.0
 Architecture: all
 Maintainer: 0xkee
-Depends: keenetic-entware-extras, smartdns, ca-certificates, bind-dig
+Depends: keenetic-entware-extras (>= 0.21.0), smartdns, ca-certificates, bind-dig
 Description: SmartDNS configuration for DNS splitting by geo-zones on Keenetic/Entware.
  Configurable DNS zones (RU, EAEU, CIS, BRICS, EU, etc.) with per-country
  DNS server presets. International DNS via tunnel interfaces (MITM protection).
  Toggle: enable/disable split-DNS. Init: S37smartdns-conf.
 Section: net
 Priority: optional
-Filename: smartdns-geo-conf_0.15.1_all.ipk
-Size: 44868
-MD5sum: d8bfb255ddbf0dafecaef2b83af61e3f
-SHA256sum: 597dfcd64c16c96a544bc12e46c841fa275d2ec6833d39752485838a619c2b78
+Filename: smartdns-geo-conf_0.16.0_all.ipk
+Size: 45882
+MD5sum: 4a8dedfcef2cec563cf20ee075f6be7e
+SHA256sum: 8f4426763b6fb459d01687c7e4735d1dc4777e83dee0be33dcbc98ef038a3e90
 
 Package: smartdns-redirect
 Version: 0.6.5
@@ -105,11 +105,28 @@ Size: 20021
 MD5sum: 80f227f42df8c8e90bf255623c35ae3f
 SHA256sum: 3f4d77451f60350d430a67a623848605cc6ffd7fc0548e2435931bb923430df1
 
-Package: webui
-Version: 0.39.1
+Package: sys-tune
+Version: 0.2.0
 Architecture: all
 Maintainer: 0xkee
-Depends: keenetic-entware-extras, nginx, nginx-mod-lua, logrotate, curl
+Depends: keenetic-entware-extras (>= 0.21.0)
+Description: System improvements for Keenetic/Entware.
+ zram compressed swap, enabled automatically on routers with less than
+ 256 MB RAM (size = RAM/4). Stops thrashing and OOM kills on 128 MB models
+ (128 MB router: sys CPU 70% -> 8%, MemAvailable 7 -> 18 MB, 0 OOM kills).
+ Uses the zram.ko module shipped with the firmware; nothing is compiled.
+Section: utils
+Priority: optional
+Filename: sys-tune_0.2.0_all.ipk
+Size: 8786
+MD5sum: 3638ca7568f0c09f82909618d75deaa7
+SHA256sum: e6b854fd9fbff9d7d36ce6d096e6f0a678ed7430d4c403433bf31a91eabe1bff
+
+Package: webui
+Version: 0.42.4
+Architecture: all
+Maintainer: 0xkee
+Depends: keenetic-entware-extras (>= 0.21.1), nginx, nginx-mod-lua, logrotate, curl
 Description: Custom dashboard for Keenetic/Entware services.
  Provides a web dashboard at port 8080 showing status of
  geo-split, smartdns-geo-conf, and smartdns-redirect services.
@@ -117,8 +134,8 @@ Description: Custom dashboard for Keenetic/Entware services.
  Includes logrotate config for nginx-webui log rotation.
 Section: net
 Priority: optional
-Filename: webui_0.39.1_all.ipk
-Size: 240949
-MD5sum: ef39ea74290696d465e67cfabc9fc72c
-SHA256sum: 974aa68e1e432c3fe8e6fefba18ded62d113ff429416bba953539318327200dd
+Filename: webui_0.42.4_all.ipk
+Size: 250585
+MD5sum: ea64a0aa1525955bcdb756ff6912b0fb
+SHA256sum: c173498b4a4eb30b82f55bff718fe91593c910af4af9859b77436e0e34692c19
 

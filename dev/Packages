@@ -106,21 +106,21 @@ MD5sum: 80f227f42df8c8e90bf255623c35ae3f
 SHA256sum: 3f4d77451f60350d430a67a623848605cc6ffd7fc0548e2435931bb923430df1
 
 Package: sys-tune
-Version: 0.1.0
+Version: 0.1.1
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.21.0)
 Description: System improvements for Keenetic/Entware.
  zram compressed swap, enabled automatically on routers with less than
  256 MB RAM (size = RAM/4). Stops thrashing and OOM kills on 128 MB models
- (KN-2310: sys CPU 70% -> 8%, MemAvailable 7 -> 18 MB, 0 OOM kills).
+ (128 MB router: sys CPU 70% -> 8%, MemAvailable 7 -> 18 MB, 0 OOM kills).
  Uses the zram.ko module shipped with the firmware; nothing is compiled.
 Section: utils
 Priority: optional
-Filename: sys-tune_0.1.0_all.ipk
-Size: 8264
-MD5sum: 547fe1978a19c4060574e9c1f375a294
-SHA256sum: d58b4be048c5bcb05a552fdf330e43cc999e3da7bcd9b6fe1a38db18154174bd
+Filename: sys-tune_0.1.1_all.ipk
+Size: 8554
+MD5sum: cb7065a9f6e4d61769775807bfe4d19a
+SHA256sum: 651e1774d6e45345f126b361bf7664da6593c9429a211168913f4515be495e4c
 
 Package: webui
 Version: 0.42.3

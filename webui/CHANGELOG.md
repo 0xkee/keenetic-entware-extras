@@ -5,6 +5,11 @@ All notable changes to `webui` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.42.4] - 2026-12-26
+
+### Fixed
+- **System Tune card** shows why zram stays off (enough RAM, or turned off in settings) instead of `Zram Size Mb 0` — needs sys-tune 0.1.1
+
 ## [0.42.3] - 2026-12-26
 
 ### Changed

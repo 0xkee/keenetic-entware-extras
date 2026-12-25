@@ -53,6 +53,15 @@ _st_pid="" _st_uptime_seconds=0
 _want_on=1
 [ "$_enabled" -eq 0 ] && [ "$_z_want" -gt 0 ] && _want_on=0
 
+# Nothing to turn on: tell why, otherwise the WebUI toggle just flips back
+_z_why=""
+if [ "$_z_want" -eq 0 ] && [ "$_z_active" -ne 0 ]; then
+  case "${ZRAM_SIZE:-}" in
+    '') _z_why="Not needed with ${_mem_total} MB RAM. To use it anyway, set the size in settings" ;;
+    *)  _z_why="Turned off in settings (size ${ZRAM_SIZE})" ;;
+  esac
+fi
+
 # --- Checks ---
 STATUS_OK=0
 _z_mark="" _mem_mark="ok"
@@ -66,7 +75,11 @@ status_check_result "mem_available" "$_mem_mark"
 # --- Output ---
 if [ "${1:-}" = "--json" ]; then
   status_detail "zram_active" "$_z_active" "bool"
-  status_detail "zram_size_mb" "$_z_size" "num"
+  if [ -n "$_z_why" ]; then
+    status_detail "zram" "$_z_why"
+  else
+    status_detail "zram_size_mb" "$_z_size" "num"
+  fi
   status_detail "zram_config" "${ZRAM_SIZE:-auto} (${_z_want} MB)"
   if [ "$_z_active" -eq 0 ]; then
     status_detail "zram_algo" "$_z_algo"
@@ -97,6 +110,7 @@ if [ "$_z_active" -eq 0 ]; then
   status_show_uptime
 else
   status_line "Swap" "inactive" "$_z_mark"
+  if [ -n "$_z_why" ]; then status_line "Reason" "$_z_why"; fi
 fi
 status_line "Config" "ZRAM_SIZE=${ZRAM_SIZE:-auto} → ${_z_want} MB"
 status_blank

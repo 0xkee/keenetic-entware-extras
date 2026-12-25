@@ -9,7 +9,7 @@ var SUMMARY_KEYS = {
     'smartdns':          ['dns_zone', 'active_zones', 'zone_dns_providers', 'other_dns_providers', 'custom_providers', 'servers', 'rules'],
     'smartdns-redirect': ['interfaces', 'name'],
     'webui':             ['firmware', 'patch_set'],
-    'sys-tune':          ['zram_size_mb', 'zram_ratio', 'mem_available_mb', 'installed']
+    'sys-tune':          ['zram', 'zram_size_mb', 'zram_ratio', 'mem_available_mb', 'installed']
 };
 
 /** Get skeleton count for a service: cached from last API response, or default 9. */

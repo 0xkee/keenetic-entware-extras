@@ -1,5 +1,5 @@
 Package: geo-split-data
-Version: 0.7.0
+Version: 0.7.1
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras
@@ -8,10 +8,10 @@ Description: GeoIP subnet data and domain lists for geo-split.
  Fallback data for geo-split cold start and offline operation.
 Section: net
 Priority: optional
-Filename: geo-split-data_0.7.0_all.ipk
-Size: 652695
-MD5sum: 153e4cc2b8f0ae4c73fa58b04e1586fc
-SHA256sum: 1c4bcacd9aefe67e11eebcc6e1364c4d904ff66ac3bb890f12fa82fa6788149b
+Filename: geo-split-data_0.7.1_all.ipk
+Size: 661238
+MD5sum: caceaa5f70a6efd703b8f52715cafb7d
+SHA256sum: 4e16eeaefac194f0820fb394ce7499f764de94d2afeac4ac4b0458547baf65c8
 
 Package: geo-split
 Version: 0.19.1

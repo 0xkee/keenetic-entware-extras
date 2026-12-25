@@ -1,0 +1,12 @@
+Package: sys-tune
+Version: 0.1.0
+Architecture: all
+Maintainer: 0xkee
+Depends: keenetic-entware-extras (>= 0.21.0)
+Description: System improvements for Keenetic/Entware.
+ zram compressed swap, enabled automatically on routers with less than
+ 256 MB RAM (size = RAM/4). Stops thrashing and OOM kills on 128 MB models
+ (KN-2310: sys CPU 70% -> 8%, MemAvailable 7 -> 18 MB, 0 OOM kills).
+ Uses the zram.ko module shipped with the firmware; nothing is compiled.
+Section: utils
+Priority: optional

@@ -1,0 +1,19 @@
+#!/opt/bin/sh
+# postinst — runs after package files are unpacked (install and upgrade).
+set -eu
+
+INSTALL_DIR="/opt/keenetic-entware-extras/sys-tune"
+INIT_LINK="/opt/etc/init.d/S01sys-tune"
+MARK="$INSTALL_DIR/config/.installed"
+
+# Enable autostart on first install only: upgrade keeps a user's 'disable'.
+if [ ! -f "$MARK" ]; then
+    ln -sf "$INSTALL_DIR/init.d/S01sys-tune" "$INIT_LINK"
+    : > "$MARK"
+fi
+
+[ -L "$INIT_LINK" ] && "$INIT_LINK" start || true
+
+echo "sys-tune installed."
+echo "  User config: $INSTALL_DIR/config/config.conf"
+echo "  Status:  $INSTALL_DIR/scripts/status.sh"

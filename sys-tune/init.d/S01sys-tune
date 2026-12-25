@@ -1,0 +1,115 @@
+#!/opt/bin/sh
+# S01sys-tune — system improvements for Keenetic/Entware (early boot).
+# Currently: zram compressed swap (auto-sized on low-RAM routers).
+#
+# Actions:
+#   start   — set up zram swap (idempotent)
+#   stop    — swapoff zram (module stays loaded: rmmod crashes 4.9-ndm kernel)
+#   restart — stop + start (size change still requires reboot)
+#   enable  — persistent on (init symlink) + start
+#   disable — stop + persistent off
+#   status  — short state
+#
+# Real script lives in package dir; symlink in /opt/etc/init.d/ = enabled.
+# shellcheck disable=SC1091
+# shellcheck disable=SC3043  # 'local' supported by ash/busybox sh
+set -eu
+
+INSTALL_DIR="/opt/keenetic-entware-extras/sys-tune"
+_CONFIG_DIR="$INSTALL_DIR/config"
+. /opt/keenetic-entware-extras/lib/common.sh
+. "$_CONFIG_DIR/defaults.conf"
+[ -f "$_CONFIG_DIR/config.conf" ] && . "$_CONFIG_DIR/config.conf"
+PATH="/opt/sbin:/opt/bin:/sbin:/bin:/usr/sbin:/usr/bin"
+
+ZDEV="zram0"
+ZSYS="/sys/block/$ZDEV"
+
+# Effective zram size in MB (0 = off).
+zram_size_mb() {
+  local _mb
+  case "${ZRAM_SIZE:-}" in
+    '')
+      _mb="$(mem_total_mb)"
+      if [ "$_mb" -gt 0 ] && [ "$_mb" -lt 256 ]; then echo $((_mb / 4)); else echo 0; fi ;;
+    *[!0-9]*) echo 0 ;;
+    *) echo "$ZRAM_SIZE" ;;
+  esac
+}
+
+zram_active() {
+  grep -q "^/dev/$ZDEV " /proc/swaps 2>/dev/null
+}
+
+zram_start() {
+  local _mb _cur _algo
+  _mb="$(zram_size_mb)"
+  if [ "$_mb" -le 0 ]; then
+    echo " zram: off (ZRAM_SIZE=${ZRAM_SIZE:-auto}, RAM $(mem_total_mb) MB)"
+    return 0
+  fi
+  if zram_active; then
+    # Swap set up outside init (manual / older run): add uptime marker
+    [ -f "$PIDFILE" ] || update_pid_file "$PIDFILE"
+    echo " zram: already active"
+    return 0
+  fi
+  if [ ! -d "$ZSYS" ]; then
+    local _ko=""
+    for _ko in /lib/modules/*/zram.ko; do break; done
+    [ -f "$_ko" ] || { log_error "zram.ko not found in firmware"; return 1; }
+    insmod "$_ko" num_devices=1 || { log_error "insmod zram failed"; return 1; }
+  fi
+  _cur="$(cat "$ZSYS/disksize")"
+  if [ "$_cur" = "0" ]; then
+    # Fresh device: algorithm and size can only be set before first use
+    _algo="${ZRAM_ALGO:-lzo}"
+    grep -qw "$_algo" "$ZSYS/comp_algorithm" && echo "$_algo" > "$ZSYS/comp_algorithm"
+    echo "$((_mb * 1024 * 1024))" > "$ZSYS/disksize"
+    mkswap "/dev/$ZDEV" >/dev/null
+  elif [ "$_cur" != "$((_mb * 1024 * 1024))" ]; then
+    echo " zram: size change ($((_cur / 1048576)) → ${_mb} MB) takes effect after reboot"
+  fi
+  swapon -p "${ZRAM_PRIORITY:-100}" "/dev/$ZDEV"
+  update_pid_file "$PIDFILE"
+  log "zram swap on: $(($(cat "$ZSYS/disksize") / 1048576)) MB, $(sed 's/.*\[\(.*\)\].*/\1/' "$ZSYS/comp_algorithm")"
+  echo " zram: on ($(($(cat "$ZSYS/disksize") / 1048576)) MB)"
+}
+
+zram_stop() {
+  if zram_active; then
+    # Pulls swapped pages back into RAM — may be slow under memory pressure.
+    swapoff "/dev/$ZDEV" && log "zram swap off"
+    echo " zram: off"
+  fi
+  rm -f "$PIDFILE"
+}
+
+INIT_NAME="S01sys-tune"
+
+case "${1:-}" in
+  start)
+    is_service_enabled "$INIT_NAME" || exit 0
+    zram_start ;;
+  stop)    zram_stop ;;
+  restart)
+    # Apply current config without swapoff churn (WebUI config save calls this):
+    # enabled + size>0 → ensure on (size change → reboot); otherwise → off.
+    if is_service_enabled "$INIT_NAME" && [ "$(zram_size_mb)" -gt 0 ]; then
+      zram_start
+    else
+      zram_stop
+    fi ;;
+  enable)
+    ln -sf "$INSTALL_DIR/init.d/$INIT_NAME" "/opt/etc/init.d/$INIT_NAME"
+    zram_start ;;
+  disable)
+    zram_stop
+    rm -f "/opt/etc/init.d/$INIT_NAME"
+    echo "sys-tune disabled (persistent until 'enable')" ;;
+  status|check)
+    if zram_active; then echo "zram: active"; else echo "zram: inactive"; exit 1; fi ;;
+  *)
+    echo "Usage: $0 {start|stop|restart|enable|disable|status}"
+    exit 1 ;;
+esac

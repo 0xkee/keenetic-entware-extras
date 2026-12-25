@@ -1,0 +1,12 @@
+#!/opt/bin/sh
+# prerm — runs before package files are removed.
+# zram stays loaded (rmmod crashes the 4.9-ndm kernel); only swapoff.
+set -eu
+
+# Upgrade: keep swap on and keep the user's enable/disable state.
+[ "${1:-remove}" = "upgrade" ] && exit 0
+
+if [ -x /opt/keenetic-entware-extras/sys-tune/init.d/S01sys-tune ]; then
+    /opt/keenetic-entware-extras/sys-tune/init.d/S01sys-tune stop 2>/dev/null || true
+fi
+rm -f /opt/etc/init.d/S01sys-tune

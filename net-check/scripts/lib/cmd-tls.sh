@@ -13,7 +13,7 @@
 # Globals used: OUTPUT_JSON, VERBOSITY, _EXIT_CODE, DNS_TIMEOUT, _CONFIG_DIR, DATA_DIR,
 #   MITM_ISSUERS_FILE, KNOWN_CAS_FILE, CONNECT_TIMEOUT, HTTP_TIMEOUT,
 #   C_GREEN, C_RED, C_YELLOW, C_DIM, C_RST, C_BOLD, C_CYAN
-# shellcheck disable=SC3043
+# shellcheck disable=SC3043,SC2153  # SC2153: _CELL is a global set by tbl_cell_v (table.sh)
 
 # ─── TLS Probe Helper ─────────────────────────────────────────────────────────
 

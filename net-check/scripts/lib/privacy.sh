@@ -49,13 +49,13 @@ _priv_provider() {
   printf 'Redacted ISP #%d' "$idx"
 }
 
-# Pick random 2-letter country code from zones.sh by index (wraps).
+# Pick random 2-letter country code from lib/zones.txt by index (wraps).
 # Skips comment and empty lines.
 # Args: $1 - index (1-based)
 # stdout: uppercase 2-letter CC (e.g. "JP")
 _priv_country() {
   local idx="$1"
-  local zones_file="${SCRIPT_DIR}/../../lib/zones.sh"
+  local zones_file="${SCRIPT_DIR}/../../lib/zones.txt"
   if [ -f "$zones_file" ]; then
     local total
     total=$(grep -v '^#' "$zones_file" | grep -vc '^$') || total=0

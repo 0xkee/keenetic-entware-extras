@@ -5,6 +5,11 @@ All notable changes to `net-check` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.2.16] - 2026-12-25
+
+### Changed
+- Privacy mode country codes read from `lib/zones.txt` (renamed from `lib/zones.sh` in keenetic-entware-extras 0.21.1). Depends: `keenetic-entware-extras (>= 0.21.1)`
+
 ## [0.2.15] - 2026-11-01
 
 ### Fixed

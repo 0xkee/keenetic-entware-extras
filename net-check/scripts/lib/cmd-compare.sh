@@ -7,7 +7,7 @@
 #   ANOMALY_MARKERS_FILE, DATA_DIR, _CONFIG_DIR, CACHE_FILE,
 #   CONNECT_TIMEOUT, HTTP_TIMEOUT, CURL_UA, PARALLEL_BATCH_SIZE, MAX_REDIRECT_WARN,
 #   C_GREEN, C_RED, C_YELLOW, C_DIM, C_RST, C_BOLD, C_CYAN
-# shellcheck disable=SC3043,SC2154
+# shellcheck disable=SC3043,SC2154,SC2153  # SC2153: _CELL is a global set by tbl_cell_v (table.sh)
 
 # ─── Historical Diff Helpers ──────────────────────────────────────────────────
 

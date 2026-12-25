@@ -1,8 +1,8 @@
 Package: net-check
-Version: 0.2.15
+Version: 0.2.16
 Architecture: all
 Maintainer: 0xkee
-Depends: keenetic-entware-extras, curl, bind-dig, iputils-ping
+Depends: keenetic-entware-extras (>= 0.21.1), curl, bind-dig, iputils-ping
 Recommends: netcat, openssl-util, traceroute
 Description: Network connectivity diagnostics and degradation control.
  End-to-end reachability verification across WAN interfaces,

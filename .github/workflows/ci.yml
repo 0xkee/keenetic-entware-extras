@@ -51,6 +51,21 @@ jobs:
             shellcheck -x -s bash --severity=error ./geo-split-data/scripts/fetch-zones.sh
           fi
 
+  lint-web:
+    name: ESLint and Stylelint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - run: npm run lint
+
   validate-shebang:
     name: Validate shebangs
     runs-on: ubuntu-latest

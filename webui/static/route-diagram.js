@@ -18,7 +18,7 @@ function _svgEl(tag, attrs) {
     var el = document.createElementNS(SVG_NS, tag);
     if (attrs) {
         for (var k in attrs) {
-            if (attrs.hasOwnProperty(k)) {
+            if (Object.prototype.hasOwnProperty.call(attrs, k)) {
                 el.setAttribute(k, attrs[k]);
             }
         }
@@ -265,9 +265,10 @@ function _buildPaths(data) {
         }
     }
 
+    var paths = [];
+
     // If backend provides all_paths — use directly (two-icon model: globe + shield)
     if (data.all_paths && data.all_paths.length > 0) {
-        var paths = [];
         for (var i = 0; i < data.all_paths.length; i++) {
             var p = data.all_paths[i];
             paths.push({
@@ -282,7 +283,6 @@ function _buildPaths(data) {
     }
 
     // Fallback: derive paths from legacy fields (two-icon model: globe + shield)
-    var paths = [];
     var seen = {};
 
     // ISP/default path — globe, always present when non-tunnel default route exists
@@ -356,7 +356,6 @@ function renderRouteDiagram(container, data) {
     // DNS state
     var dnsSkipped = !data.dns || data.dns === null;
     var dnsIps = (!dnsSkipped && data.dns.ips) ? data.dns.ips : [];
-    var dnsTime = (!dnsSkipped && data.dns.time_ms) ? data.dns.time_ms + "ms" : "";
 
     // ── Draw connections ──
 

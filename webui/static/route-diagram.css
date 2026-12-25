@@ -90,29 +90,6 @@
     text-anchor: middle;
 }
 
-/* ── Verdict badge inside SVG ─────────────────────────────────────── */
-.route-verdict-bg {
-    rx: 4;
-    ry: 4;
-}
-.route-verdict-bg--geo { fill: rgba(125, 206, 112, 0.15); stroke: var(--indicator-online, #7dce70); stroke-width: 1; }
-.route-verdict-bg--mixed { fill: rgba(255, 167, 38, 0.12); stroke: #ffa726; stroke-width: 1; }
-.route-verdict-bg--tunnel { fill: rgba(0, 134, 203, 0.1); stroke: var(--primary-color, #0086cb); stroke-width: 1; }
-.route-verdict-bg--default { fill: rgba(0, 134, 203, 0.1); stroke: var(--primary-color, #0086cb); stroke-width: 1; }
-.route-verdict-bg--error { fill: rgba(222, 61, 61, 0.12); stroke: var(--error, #de3d3d); stroke-width: 1; }
-
-.route-verdict-text {
-    font-family: 'Roboto', sans-serif;
-    font-size: 10px;
-    font-weight: 500;
-    text-anchor: middle;
-}
-.route-verdict-text--geo { fill: var(--indicator-online, #7dce70); }
-.route-verdict-text--mixed { fill: #ffa726; }
-.route-verdict-text--tunnel { fill: var(--primary-color, #0086cb); }
-.route-verdict-text--default { fill: var(--primary-color, #0086cb); }
-.route-verdict-text--error { fill: var(--error, #de3d3d); }
-
 /* ── SVG icon styles ──────────────────────────────────────────────── */
 .route-icon {
     fill: none;

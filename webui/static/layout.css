@@ -228,7 +228,7 @@ body {
 /* Details pre block */
 .ew-details-pre {
     font-family: monospace; font-size: 12px;
-    line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+    line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
     color: var(--text-gray, #949b9f); padding: 8px 0; margin: 0;
 }
 
@@ -253,6 +253,7 @@ body {
     font-size: 14px;
     line-height: 22px;
     min-height: 16px;
+    overflow-wrap: anywhere;
 }
 .ew-dns-line { white-space: nowrap; }
 
@@ -835,11 +836,6 @@ body {
     font-family: 'JetBrains Mono', 'Roboto Mono', monospace;
     font-size: 12px;
     color: var(--text-gray, #949b9f);
-}
-
-/* Active zones word wrap */
-.ew-detail-value {
-    word-break: break-word;
 }
 
 /* Hidden utility */

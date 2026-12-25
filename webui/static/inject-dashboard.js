@@ -28,7 +28,6 @@
     var _showInContent = null;
     var _dashboardTimer = null;
     var _dashboardInjected = false;
-    var _pollInterval = 30000;
 
     /**
      * Initialize dashboard module with references to shared pollers and callbacks.
@@ -38,14 +37,12 @@
      * @param {Object} opts.geoPoller - EW.createPoller() instance for geo-split
      * @param {Object} opts.togglePoller - EW.createTogglePoller() instance
      * @param {Function} opts.showInContent - callback to show custom page in iframe
-     * @param {number} [opts.pollInterval=30000] - dashboard status poll interval (ms)
      */
     function init(opts) {
         _ticker = opts.ticker;
         _geoPoller = opts.geoPoller;
         _togglePoller = opts.togglePoller;
         _showInContent = opts.showInContent;
-        _pollInterval = opts.pollInterval || 30000;
     }
 
     // ═══════════════════════════════════════════════════════════════════

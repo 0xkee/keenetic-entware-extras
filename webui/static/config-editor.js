@@ -146,7 +146,6 @@ function saveConfig(svcId) {
 
     var defaults = configDefaults[svcId] || {};
     var config = {};
-    var hasChanges = false;
 
     for (var i = 0; i < schema.length; i++) {
         var field = schema[i];
@@ -195,8 +194,8 @@ function saveConfig(svcId) {
         } else if (field.type === 'select') {
             // Custom dropdown with radio buttons (single-select)
             var selContainer = modal.querySelector('[data-config-key="' + field.key + '"]');
-            var selRadio = selContainer ? selContainer.querySelector('input[type="radio"]:checked') : null;
-            val = selRadio ? selRadio.value : '';
+            var selChecked = selContainer ? selContainer.querySelector('input[type="radio"]:checked') : null;
+            val = selChecked ? selChecked.value : '';
         } else if (field.type === 'multi_select') {
             // Custom dropdown with checkboxes (multi-select) — preserves selection order
             var msContainer = modal.querySelector('[data-config-key="' + field.key + '"]');
@@ -208,7 +207,6 @@ function saveConfig(svcId) {
         // Only include if different from default
         if (String(val) !== String(defaults[field.key] || '')) {
             config[field.key] = val;
-            hasChanges = true;
         }
     }
 
@@ -399,8 +397,8 @@ function handleResetField(btn) {
             // Multi-select (iface_select): check/uncheck based on defVal (space-separated)
             var defIfs = defVal ? defVal.split(/\s+/) : [];
             var isBoxes = el.querySelectorAll('.ew-modal__iface-select-panel input[type="checkbox"]');
-            for (var i = 0; i < isBoxes.length; i++) {
-                isBoxes[i].checked = defIfs.indexOf(isBoxes[i].value) !== -1;
+            for (var bi = 0; bi < isBoxes.length; bi++) {
+                isBoxes[bi].checked = defIfs.indexOf(isBoxes[bi].value) !== -1;
             }
             el.dataset.selectionOrder = defIfs.join(' ');
             var trigger2 = el.querySelector('.ew-modal__iface-select-text');

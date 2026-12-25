@@ -5,13 +5,14 @@
 #   make status              — project overview
 #   make lint                — shellcheck all scripts
 #   make lint PKG=geo-split  — shellcheck one package
+#   make lint-web            — eslint + stylelint for webui/static
 #   make build PKG=geo-split — build .ipk package
 #   make build-all           — build all packages
 #   make check PKG=geo-split — pre-release validation
 #   make release PKG=geo-split — full release cycle
 #   make help                — show all targets
 
-.PHONY: help status lint test build build-all check release backlog deploy
+.PHONY: help status lint lint-web test build build-all check release backlog deploy
 
 # Default
 help:
@@ -19,7 +20,8 @@ help:
 	@echo ""
 	@echo "Targets:"
 	@echo "  status              Project overview (git, versions, backlog)"
-	@echo "  lint [PKG=X]        ShellCheck (all or specific package)"
+	@echo "  lint [PKG=X]        ShellCheck (all or specific package), webui also runs lint-web"
+	@echo "  lint-web            ESLint + Stylelint for webui/static (needs Node.js)"
 	@echo "  test                Development-time unit tests"
 	@echo "  build PKG=X         Build .ipk package"
 	@echo "  build-all           Build all packages"
@@ -78,9 +80,17 @@ status:
 	fi
 
 # ---------------------------------------------------------------------------
-# Lint (shellcheck)
+# Lint (shellcheck, eslint + stylelint for the WebUI)
 # ---------------------------------------------------------------------------
-lint:
+node_modules/.package-lock.json: package-lock.json
+	npm ci --ignore-scripts --no-audit --no-fund
+	@touch $@
+
+lint-web: node_modules/.package-lock.json
+	@echo "🔍 Linting webui/static (JS, CSS)..."
+	@npm run --silent lint
+
+lint: $(if $(filter webui,$(or $(PKG),webui)),lint-web)
 ifdef PKG
 	@echo "🔍 Linting $(PKG)..."
 	@pkg_dir=""; \
@@ -92,7 +102,7 @@ ifdef PKG
 	@./scripts/test-geo-zones.sh
 else
 	@echo "🔍 Linting all scripts..."
-	@find . -name '*.sh' -not -path './.git/*' -not -path './backups/*' -exec shellcheck -x -s sh {} +
+	@find . -name '*.sh' -not -path './.git/*' -not -path './backups/*' -not -path './node_modules/*' -exec shellcheck -x -s sh {} +
 	@./scripts/test-geo-zones.sh
 endif
 

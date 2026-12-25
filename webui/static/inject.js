@@ -65,8 +65,7 @@
         ticker: ticker,
         geoPoller: geoPoller,
         togglePoller: togglePoller,
-        showInContent: showInContent,
-        pollInterval: DASH_POLL_INTERVAL
+        showInContent: showInContent
     });
 
     // ═══════════════════════════════════════════════════════════════════
@@ -89,13 +88,6 @@
                 ewReconcile(reason);
             });
         });
-    }
-
-    /** Check element is visible (connected + has dimensions). */
-    function ewVisible(el) {
-        if (!el || !el.isConnected) return false;
-        var r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
     }
 
     /** Filter out CDK drag previews/placeholders (transient clones). */

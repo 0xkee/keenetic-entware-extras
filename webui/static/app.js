@@ -15,17 +15,6 @@ var _inflightControllers = {};  // { serviceId: AbortController } — cancel sta
 var _lastGoodData = {};    // { serviceId: { data: Object, timestamp: number } }
 var STALE_MAX = 30000;     // 30s — после этого показываем "stale" badge
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/**
- * Format a timestamp as HH:MM:SS.
- * @param {Date} date
- * @returns {string}
- */
-function formatTime(date) {
-    return date.toLocaleTimeString("ru-RU", { hour12: false });
-}
-
 // ── Status badge rendering ───────────────────────────────────────────────────
 
 /**

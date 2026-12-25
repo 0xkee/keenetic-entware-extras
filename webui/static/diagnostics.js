@@ -12,7 +12,6 @@
 var ROUTE_HISTORY_KEY = 'ew-route-check-history';
 var DNS_HISTORY_KEY = 'ew-dns-check-history';
 var HISTORY_MAX = 20;
-var CHECK_TIMEOUT = 20000;
 var RETRY_MAX = 3;
 var RETRY_BASE_DELAY = 1000; // ms
 
@@ -436,7 +435,6 @@ function _renderResults(container, results, type) {
  * @param {Function} [opts.beforeRender] - optional function() → Promise to wait before rendering
  */
 function _openCheckModal(opts) {
-    var batchHandle = null;
     var allResults = [];
 
     if (opts.preOpen) opts.preOpen();
@@ -554,7 +552,7 @@ function _openCheckModal(opts) {
             allResults = [];
             resultsEl.innerHTML = '';
             var iface = (opts.hasIface && ifaceWrap) ? _getSelectedIface(ifaceWrap) : '';
-            batchHandle = _runBatch({
+            _runBatch({
                 domains: history,
                 type: opts.type,
                 iface: iface,
@@ -562,7 +560,6 @@ function _openCheckModal(opts) {
                 resultsEl: resultsEl,
                 onDone: function(results) {
                     allResults = results;
-                    batchHandle = null;
                     for (var r = 0; r < results.length; r++) {
                         var v = opts.extractVerdict(results[r].data);
                         if (v) saveToHistory(opts.historyKey, results[r].domain, v);

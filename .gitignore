@@ -67,3 +67,6 @@ webui/docs/stock-backup-runbook.md
 smartdns-geo-conf/docs/default-dns-provider-research.md
 .rooignore
 
+
+# === Development tools (linters) ===
+node_modules/

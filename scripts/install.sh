@@ -1,7 +1,7 @@
 #!/opt/bin/sh
 # kee-install — bootstrap installer for keenetic-entware-extras opkg feed
 # Usage:
-#   Interactive:  curl -fsSL https://0xkee.github.io/keenetic-entware-extras/install.sh | sh
+#   Interactive:  curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh
 #   With args:    curl -fsSL ... | sh -s -- geo-split webui
 #   All packages: curl -fsSL ... | sh -s -- --all
 #   Stable channel: curl -fsSL ... | sh -s -- --stable --all

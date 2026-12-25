@@ -41,7 +41,7 @@ PATCH="$INSTALL_DIR/scripts/patch-stock-ui.sh"
 PATH="/opt/sbin:/opt/bin:/sbin:/bin:/usr/sbin:/usr/bin"
 
 # nginx worker count: NGINX_WORKERS override, else auto-tune by RAM.
-# Low-RAM (<256 MB, e.g. KN-2310 124 MB): 2 workers — saves ~5 MB vs 4 and
+# Low-RAM (<256 MB): 2 workers — saves ~5 MB vs 4 and
 # limits concurrent io.popen status.sh spikes, while one slow script does not
 # block all :8080 requests (as with 1 worker).
 # Passed via -g; master re-applies -g params on reload (-s reload needs none).

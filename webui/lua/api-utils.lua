@@ -51,7 +51,7 @@ M.ENDPOINT_TTLS = {
 }
 
 --- Effective cache TTL for a status endpoint: never below dashboard poll
--- interval — a shorter TTL makes every poll a cache miss (profiled on KN-2310:
+-- interval — a shorter TTL makes every poll a cache miss (profiled on a 128 MB router:
 -- worker busy 82% running status scripts). UI fast-pollers use ?fresh=1.
 -- @param key string — cache key (URI)
 -- @return number — seconds

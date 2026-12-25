@@ -5,6 +5,11 @@ All notable changes to `webui` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.42.3] - 2026-12-26
+
+### Changed
+- Settings hints for worker processes and zram describe low-RAM routers by RAM size instead of a router model
+
 ## [0.42.2] - 2026-12-25
 
 ### Fixed
@@ -46,8 +51,8 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 - **`?fresh=1` for status endpoints** — UI fast-pollers (toggle settle, geo-split update progress, config save) accept server cache only if <3 s old; regular polling uses full TTL
 
 ### Changed
-- **Status cache TTL ≥ poll interval** — effective TTL = max(endpoint TTL, `DASH_POLL_INTERVAL`) (endpoint TTLs unchanged: 5-15 s; default poll 30 s → 30 s). `STALE_TTL` 30 → 300 s, `LOCK_TTL` 45 → 60 s. Profiled on KN-2310: scripts run synchronously in the worker (1-16 s each), TTL shorter than poll made every poll a cache miss — worker busy 82% of the time, blocking :8080 requests incl. stock `/rci/` proxy. POST actions still invalidate cache instantly
-- **Low-RAM worker tuning** — `worker_processes` removed from `nginx.conf`, passed by `S80nginx-webui` via `-g`. On 128 MB routers (KN-2310, KeeneticOS 5.2) 4 workers + concurrent `io.popen` status.sh spikes pushed the system into OOM (smartdns killed, ndm/RCI timeouts). 2 workers save ~4-6 MB and limit concurrent popen calls; `1` stays available in settings
+- **Status cache TTL ≥ poll interval** — effective TTL = max(endpoint TTL, `DASH_POLL_INTERVAL`) (endpoint TTLs unchanged: 5-15 s; default poll 30 s → 30 s). `STALE_TTL` 30 → 300 s, `LOCK_TTL` 45 → 60 s. Profiled on a 128 MB router: scripts run synchronously in the worker (1-16 s each), TTL shorter than poll made every poll a cache miss — worker busy 82% of the time, blocking :8080 requests incl. stock `/rci/` proxy. POST actions still invalidate cache instantly
+- **Low-RAM worker tuning** — `worker_processes` removed from `nginx.conf`, passed by `S80nginx-webui` via `-g`. On 128 MB routers (KeeneticOS 5.2) 4 workers + concurrent `io.popen` status.sh spikes pushed the system into OOM (smartdns killed, ndm/RCI timeouts). 2 workers save ~4-6 MB and limit concurrent popen calls; `1` stays available in settings
 - **Firmware version cached per boot** — `status.sh` (patch-state fallback) and `patch-stock-ui.sh` use `fw_version()` from lib instead of calling `ndmc -c "show version"` every time
 
 ### Dependencies
@@ -842,7 +847,7 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 - `worker_processes auto` — matches CPU core count (was hardcoded 2). On 4-core
-  routers (KN-2310, KN-1011) now 4 workers → better io.popen parallelism.
+  routers now 4 workers → better io.popen parallelism.
 
 ## [0.20.2] - 2026-06-08
 

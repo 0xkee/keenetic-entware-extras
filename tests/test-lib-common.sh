@@ -35,4 +35,17 @@ json_arr_add items '"one"'
 json_arr_add items '"two"'
 assert_eq 'json_arr_add appends values' '"one","two"' "$items"
 
+json_escape_var 'ru by kz'
+assert_eq 'json_escape_var fast path keeps clean value' 'ru by kz' "$_je"
+for _v in 'a"b' 'back\slash' "$(printf 'tab\there')" "$(printf 'l1\nl2')"; do
+  json_escape_var "$_v"
+  assert_eq "json_escape_var matches json_escape_val: $_v" "$(json_escape_val "$_v")" "$_je"
+done
+
+_t="$(mktemp -d)"
+printf 'MemTotal:         124692 kB\n' > "$_t/m"
+assert_eq 'mem_total_mb parses MemTotal' '121' "$(_MEMINFO="$_t/m" mem_total_mb)"
+assert_eq 'mem_total_mb returns 0 for missing file' '0' "$(_MEMINFO="$_t/none" mem_total_mb)"
+rm -rf "$_t"
+
 test_summary 'lib/common.sh'

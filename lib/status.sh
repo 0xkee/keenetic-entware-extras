@@ -324,10 +324,18 @@ _json_extras=""
 status_detail() {
   local key="$1" val="$2" typ="${3:-str}"
   [ -n "$_json_details" ] && _json_details="${_json_details},"
+  # Built in-place (no $(...) subshells): status scripts run on every WebUI
+  # poll; forks are the dominant cost on low-RAM routers.
   case "$typ" in
-    num)  _json_details="${_json_details}$(json_kv_num "$key" "$val")" ;;
-    bool) _json_details="${_json_details}$(json_kv_bool "$key" "$val")" ;;
-    *)    _json_details="${_json_details}$(json_kv "$key" "$val")" ;;
+    num)  _json_details="${_json_details}\"${key}\":${val:-0}" ;;
+    bool) if [ "${val:-1}" = "0" ]; then
+            _json_details="${_json_details}\"${key}\":true"
+          else
+            _json_details="${_json_details}\"${key}\":false"
+          fi ;;
+    *)    json_escape_var "$val"
+          # shellcheck disable=SC2154  # _je set by json_escape_var (lib/common.sh)
+          _json_details="${_json_details}\"${key}\":\"${_je}\"" ;;
   esac
 }
 
@@ -335,7 +343,7 @@ status_detail() {
 # Args: $1 - check name, $2 - "ok"|"warn"|"fail"
 status_check_result() {
   [ -n "$_json_checks" ] && _json_checks="${_json_checks},"
-  _json_checks="${_json_checks}$(json_check "$1" "$2")"
+  _json_checks="${_json_checks}\"$1\":\"$2\""
 }
 
 # Register an extra top-level key with pre-serialized JSON value.

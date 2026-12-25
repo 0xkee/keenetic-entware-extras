@@ -136,6 +136,39 @@ installed_pkg_version() {
   opkg list-installed "$1" 2>/dev/null | awk -F ' - ' '{print $2}'
 }
 
+# Total physical RAM in MB (MemTotal from /proc/meminfo).
+# Used for low-RAM tuning (e.g. KN-2310: 124 MB → 121).
+# Env: _MEMINFO - override meminfo path (tests)
+# stdout: integer MB, or 0 if unavailable
+mem_total_mb() {
+  awk '/^MemTotal:/ { printf "%d", $2 / 1024; found = 1 } END { if (!found) printf "0" }' \
+    "${_MEMINFO:-/proc/meminfo}" 2>/dev/null || echo 0
+}
+
+# Firmware version title (e.g. "5.2"), cached per boot.
+# ndmc spawns a ~3 MB process and loads ndm; firmware changes only with
+# reboot, so cache is keyed by kernel boot_id (no TTL needed).
+# Cache format: "<boot_id> <title>". Empty result is not cached.
+# Env: _FW_CACHE, _BOOT_ID_FILE - override paths (tests)
+# stdout: version title, or empty if ndmc unavailable
+fw_version() {
+  local cache="${_FW_CACHE:-/tmp/kee-fw-version}"
+  local boot_id="" title=""
+  boot_id=$(cat "${_BOOT_ID_FILE:-/proc/sys/kernel/random/boot_id}" 2>/dev/null) || boot_id=""
+  if [ -n "$boot_id" ] && [ -f "$cache" ]; then
+    title=$(awk -v b="$boot_id" '$1 == b { print $2; exit }' "$cache" 2>/dev/null) || title=""
+    if [ -n "$title" ]; then
+      printf '%s\n' "$title"
+      return 0
+    fi
+  fi
+  command -v ndmc >/dev/null 2>&1 || return 0
+  title=$(ndmc -c "show version" 2>/dev/null | awk '/title:/ { print $2; exit }') || title=""
+  [ -n "$title" ] || return 0
+  [ -n "$boot_id" ] && printf '%s %s\n' "$boot_id" "$title" > "$cache" 2>/dev/null || true
+  printf '%s\n' "$title"
+}
+
 # Escape a string for safe JSON value embedding (no surrounding quotes).
 # Handles: backslash, double-quote, newline, tab.
 # POSIX-compatible via awk.
@@ -159,6 +192,20 @@ json_escape_val() {
 # stdout: "key":"escaped_value"
 json_kv() {
   printf '"%s":"%s"' "$1" "$(json_escape_val "$2")"
+}
+
+# Escape a string for JSON into variable _je (no fork for clean values).
+# Fast path: value without backslash, quote, tab or newline → copied as is
+# (the common case for status details). Otherwise falls back to
+# json_escape_val (awk). Same escaping semantics as json_escape_val.
+# Args: $1 - string to escape
+# Sets: _je
+json_escape_var() {
+  case "$1" in
+    *\\*|*\"*|*'	'*|*'
+'*) _je="$(json_escape_val "$1")" ;;
+    *) _je="$1" ;;
+  esac
 }
 
 # Emit a JSON key with numeric value: "key":number

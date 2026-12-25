@@ -42,7 +42,8 @@ geo-split|split routing by GeoIP & domains
 smartdns-geo-conf|SmartDNS config for DNS geo-splitting
 smartdns-redirect|DNS DNAT to local resolver
 net-check|network diagnostics toolkit
-webui|web dashboard (port 8080)"
+webui|web dashboard (port 8080)
+sys-tune|system improvements (zram swap on low-RAM routers)"
 
 PKG_COUNT=$(printf '%s\n' "$CATALOG" | wc -l)
 ALL_PKGS=$(printf '%s\n' "$CATALOG" | cut -d'|' -f1 | tr '\n' ' ')
@@ -496,7 +497,7 @@ install_packages() {
 # ── Package removal ──────────────────────────────────────────────
 # Removal order: reverse of catalog (webui first, base last)
 # geo-split-data is added explicitly since it's not in the menu catalog
-UNINSTALL_ORDER="webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data keenetic-entware-extras"
+UNINSTALL_ORDER="sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data keenetic-entware-extras"
 
 remove_pkg() {
     pkg="$1"

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build .ipk packages for keenetic-entware-extras.
-# Usage: ./scripts/build-ipk.sh [keenetic-entware-extras|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|all]
+# Usage: ./scripts/build-ipk.sh [keenetic-entware-extras|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|sys-tune|all]
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,7 +11,7 @@ DIST_DIR="$PROJECT_ROOT/dist"
 # ---------------------------------------------------------------------------
 
 # keenetic-entware-extras → /opt/keenetic-entware-extras/
-BASE_DATA=(lib/common.sh lib/geo.sh lib/zones.sh lib/lists.sh lib/ip.sh lib/privacy.sh lib/status.sh scripts/kee-status.sh scripts/bug-report.sh README.md CHANGELOG.md LICENSE)
+BASE_DATA=(lib/common.sh lib/geo.sh lib/zones.txt lib/lists.sh lib/ip.sh lib/privacy.sh lib/status.sh scripts/kee-status.sh scripts/bug-report.sh README.md CHANGELOG.md LICENSE)
 
 # geo-split → /opt/keenetic-entware-extras/geo-split/
 GEO_DATA=(config init.d loaders scripts docs/user-manual.ru.md README.md CHANGELOG.md)
@@ -30,6 +30,9 @@ NET_CHECK_DATA=(config scripts docs/user-manual.ru.md README.md CHANGELOG.md)
 
 # webui → /opt/keenetic-entware-extras/webui/
 WEBUI_DATA=(config init.d lua patches static scripts docs/user-manual.ru.md README.md CHANGELOG.md)
+
+# sys-tune → /opt/keenetic-entware-extras/sys-tune/
+SYS_TUNE_DATA=(config init.d scripts docs/user-manual.ru.md README.md CHANGELOG.md)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -292,6 +295,32 @@ build_net_check() {
 }
 
 # ---------------------------------------------------------------------------
+# Build: sys-tune
+# ---------------------------------------------------------------------------
+build_sys_tune() {
+    local pkg="sys-tune"
+    local version
+    version="$(pkg_version "$pkg")"
+    local build_dir
+    build_dir="$(mktemp -d)"
+    trap 'rm -rf "$build_dir"' RETURN
+
+    local data_dir="$build_dir/data"
+    local pkg_dir="$data_dir/opt/keenetic-entware-extras/sys-tune"
+    mkdir -p "$pkg_dir"
+    copy_list "$PROJECT_ROOT/sys-tune" "$pkg_dir" "${SYS_TUNE_DATA[@]}"
+    cp "$PROJECT_ROOT/LICENSE" "$pkg_dir/LICENSE"
+    (cd "$data_dir" && tar czf "$build_dir/data.tar.gz" --owner=0 --group=0 .)
+
+    local ctrl_dir="$build_dir/control"
+    mkdir -p "$ctrl_dir"
+    cp "$PROJECT_ROOT/packaging/$pkg/"* "$ctrl_dir/"
+    (cd "$ctrl_dir" && tar czf "$build_dir/control.tar.gz" --owner=0 --group=0 .)
+
+    assemble_ipk "$build_dir" "$pkg" "$version"
+}
+
+# ---------------------------------------------------------------------------
 mkdir -p "$DIST_DIR"
 
 case "${1:-all}" in
@@ -302,6 +331,7 @@ case "${1:-all}" in
     smartdns-redirect) build_smartdns_redirect ;;
     net-check) build_net_check ;;
     webui) build_webui ;;
-    all) build_keenetic_entware_extras; build_geo_split_data; build_geo_split; build_smartdns_geo_conf; build_smartdns_redirect; build_net_check; build_webui ;;
-    *) echo "Usage: $0 [keenetic-entware-extras|geo-split-data|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|all]"; exit 1 ;;
+    sys-tune) build_sys_tune ;;
+    all) build_keenetic_entware_extras; build_geo_split_data; build_geo_split; build_smartdns_geo_conf; build_smartdns_redirect; build_net_check; build_webui; build_sys_tune ;;
+    *) echo "Usage: $0 [keenetic-entware-extras|geo-split-data|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|sys-tune|all]"; exit 1 ;;
 esac

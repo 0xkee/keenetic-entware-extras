@@ -1,4 +1,6 @@
 name: Release
+# auto-tag.yml finds the run it has dispatched by this title
+run-name: "Release ${{ inputs.tag || github.ref_name }}"
 
 on:
   workflow_dispatch:
@@ -16,6 +18,7 @@ on:
       - 'smartdns-geo-conf-v*'
       - 'smartdns-redirect-v*'
       - 'webui-v*'
+      - 'sys-tune-v*'
 
 jobs:
   build-and-release:
@@ -47,6 +50,7 @@ jobs:
             net-check-v*)         PKG="net-check";               VER="${TAG#net-check-v}" ;;
             smartdns-redirect-v*) PKG="smartdns-redirect";       VER="${TAG#smartdns-redirect-v}" ;;
             webui-v*)             PKG="webui";                   VER="${TAG#webui-v}" ;;
+            sys-tune-v*)          PKG="sys-tune";                VER="${TAG#sys-tune-v}" ;;
             *) echo "ERROR: Unknown tag format: $TAG"; exit 1 ;;
           esac
 

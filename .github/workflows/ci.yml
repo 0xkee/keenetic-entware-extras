@@ -32,7 +32,6 @@ jobs:
             -not -path './scripts/compat-check.sh' \
             -not -path './scripts/bug-report.sh' \
             -not -path './geo-split-data/scripts/fetch-zones.sh' \
-            -not -path './lib/zones.sh' \
             -exec shellcheck -x -s sh --severity=error {} +
 
       - name: Run shellcheck on dev scripts (bash)

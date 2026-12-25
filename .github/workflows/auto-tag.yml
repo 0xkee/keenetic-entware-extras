@@ -19,11 +19,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2  # Need previous commit for diff
+          fetch-depth: 0  # Need the pre-push commit for diff
 
       - name: Detect version changes
         id: detect
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
+          # Compare with master before the push (it may contain several commits)
+          if ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            BEFORE="HEAD~1"  # new branch or force push
+          fi
+          echo "Comparing with $BEFORE"
+
           # Map package name → tag prefix
           tag_prefix() {
             case "$1" in
@@ -33,18 +41,20 @@ jobs:
           }
 
           TAGS=""
-          for control in packaging/*/control; do
+          # Base package first: others depend on it
+          for control in packaging/keenetic-entware-extras/control packaging/*/control; do
             pkg=$(basename "$(dirname "$control")")
+            case ",$TAGS," in *",$(tag_prefix "$pkg")"[0-9]*) continue ;; esac  # already handled
 
             # Get current and previous version
             cur_ver=$(grep '^Version:' "$control" | cut -d' ' -f2)
-            prev_ver=$(git show HEAD~1:"$control" 2>/dev/null | grep '^Version:' | cut -d' ' -f2 || echo "")
+            prev_ver=$(git show "$BEFORE:$control" 2>/dev/null | grep '^Version:' | cut -d' ' -f2 || echo "")
 
             if [ "$cur_ver" != "$prev_ver" ] && [ -n "$cur_ver" ]; then
               prefix=$(tag_prefix "$pkg")
               tag="${prefix}${cur_ver}"
 
-              if git ls-remote --tags origin "$tag" | grep -q .; then
+              if git ls-remote --tags origin "refs/tags/$tag" | grep -q .; then
                 echo "⏭ Tag $tag already exists on remote, skipping"
               else
                 echo "🏷 Creating tag: $tag ($pkg: ${prev_ver:-new} → $cur_ver)"
@@ -68,15 +78,46 @@ jobs:
           git push origin "${TAGS[@]}"
           echo "✅ Pushed ${#TAGS[@]} tag(s)"
 
-      - name: Trigger release for each tag
+      # One at a time: release.yml has a concurrency group, where GitHub keeps only
+      # one pending run and cancels the rest
+      - name: Release each tag, one at a time
         if: steps.detect.outputs.tags != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           IFS=',' read -ra TAGS <<< "${{ steps.detect.outputs.tags }}"
+          FAILED=""
+
+          # Wait for the run of a tag (up to 15 min), print its conclusion
+          wait_release() {
+            local tag="$1" id="" state=""
+            for _ in $(seq 1 90); do
+              sleep 10
+              if [ -z "$id" ]; then
+                id=$(gh run list --workflow release.yml --event workflow_dispatch --limit 20 \
+                  --json databaseId,displayTitle \
+                  --jq "[.[] | select(.displayTitle == \"Release $tag\")][0].databaseId // empty") || id=""
+                [ -n "$id" ] || continue
+              fi
+              state=$(gh run view "$id" --json status,conclusion \
+                --jq 'if .status == "completed" then .conclusion else "" end') || state=""
+              if [ -n "$state" ]; then echo "$state"; return 0; fi
+            done
+            echo "timeout"
+          }
+
           for tag in "${TAGS[@]}"; do
-            echo "🚀 Dispatching release for $tag"
-            gh workflow run release.yml -f tag="$tag"
-            sleep 2  # Avoid rate limits between dispatches
+            echo "🚀 Releasing $tag"
+            result="dispatch failed"
+            if gh workflow run release.yml -f tag="$tag"; then
+              result=$(wait_release "$tag")
+            fi
+            echo "   $tag: $result"
+            [ "$result" = "success" ] || FAILED="$FAILED $tag($result)"
           done
-          echo "✅ Dispatched ${#TAGS[@]} release(s)"
+
+          if [ -n "$FAILED" ]; then
+            echo "::error::Releases failed:$FAILED"
+            exit 1
+          fi
+          echo "✅ Released ${#TAGS[@]} package(s)"

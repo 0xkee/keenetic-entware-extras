@@ -54,7 +54,6 @@ geo-split/docs/route-check-accuracy.md
 geo-split/docs/zone-sizes-research.md
 geo-split/docs/comparison
 smartdns-redirect/docs/ipv6-dns-leak-fix.md
-net-check/docs/fuzzy-decomposition-assessment.md
 webui/docs/cli-ui-naming.md
 webui/docs/modular-assessment.md
 webui/docs/status-cache-design.md
@@ -66,3 +65,5 @@ webui/docs/stock-backup-runbook.md
 # === Temporary / one-time ===
 .git-backup/
 smartdns-geo-conf/docs/default-dns-provider-research.md
+.rooignore
+

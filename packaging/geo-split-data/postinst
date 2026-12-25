@@ -1,0 +1,19 @@
+#!/opt/bin/sh
+# postinst — runs after package files are unpacked (install and upgrade).
+set -eu
+
+LISTS="/opt/keenetic-entware-extras/geo-split-data/lists"
+GEO_SPLIT="/opt/keenetic-entware-extras/geo-split/init.d/S99geo-split"
+
+# Lists built from the previous package version are outdated: mark them stale
+# (kept as fallback) so that geo-split rebuilds them
+for f in "$LISTS/merged-subnets.txt" "$LISTS/domains-resolved.txt"; do
+    [ ! -f "$f" ] || touch -d "2000-01-01 00:00:00" "$f"
+done
+
+# Apply now. Does nothing if geo-split is disabled or is being upgraded too
+# (then its own postinst starts it)
+if [ -x "$GEO_SPLIT" ]; then
+    echo "Applying new geo-split lists..."
+    "$GEO_SPLIT" refresh || true
+fi

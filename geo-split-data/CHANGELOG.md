@@ -5,6 +5,11 @@ All notable changes to `geo-split-data` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.7.1] - 2026-12-26
+
+### Fixed
+- New zones and domain lists are applied right after a package upgrade. Previously `geo-split` kept using its old merged subnet list for up to 7 days
+
 ## [0.7.0] - 2026-09-08
 
 ### Changed

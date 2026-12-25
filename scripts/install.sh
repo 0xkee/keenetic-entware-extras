@@ -7,8 +7,9 @@
 #   Stable channel: curl -fsSL ... | sh -s -- --stable --all
 #   Dev channel:    curl -fsSL ... | sh -s -- --dev --all
 #   Force reinstall: curl -fsSL ... | sh -s -- --force --all
+#   Entware system packages: curl -fsSL ... | sh -s -- --upgrade-system
 #   Uninstall:    curl -fsSL ... | sh -s -- --uninstall
-#   Direct:       sh install.sh [--force] [--stable|--dev] [--all | --uninstall | package-names...]
+#   Direct:       sh install.sh [--force] [--stable|--dev] [--upgrade-system] [--all | --uninstall | package-names...]
 set -eu
 
 FEED_BASE="https://0xkee.github.io/keenetic-entware-extras"
@@ -18,6 +19,7 @@ AGGR6_FEED_NAME="aggr6"
 CHANNEL=""
 FORCE=false
 UNINSTALL=false
+UPGRADE_SYSTEM=false
 
 # ── Output helpers ───────────────────────────────────────────────
 die()  { echo "❌ $*" >&2; exit 1; }
@@ -102,6 +104,12 @@ upgradable_pkgs() {
         echo "$_upgradable_cache" | grep -q "^${pkg} " && printf "%s " "$pkg"
     done
     return 0
+}
+
+# Upgradable Entware packages that are not ours, one per line
+upgradable_sys_pkgs() {
+    echo "$_upgradable_cache" | awk -v kee=" $KEE_ALL_PKGS " \
+        '$2=="-" && $4=="-" && !index(kee, " " $1 " ") {print $1}'
 }
 
 # ── Header ───────────────────────────────────────────────────────
@@ -494,6 +502,116 @@ install_packages() {
     done
 }
 
+# ── Entware system packages ──────────────────────────────────────
+# opkg waits for minutes on an unreachable host, so check it first
+entware_reachable() {
+    local url
+    url=$(sed -n 's|^src/gz entware ||p' /opt/etc/opkg.conf | head -1)
+    [ -z "$url" ] && return 0
+    wget -T 8 --tries=1 -q --spider "${url}/Packages.gz" >/dev/null 2>&1
+}
+
+# List pending upgrades and ask for confirmation
+confirm_system_upgrade() {
+    local answer
+    echo ""
+    echo "  📦 Entware system packages to upgrade:"
+    echo ""
+    for pkg in $(upgradable_sys_pkgs); do
+        printf "      %-26s %s -> %s\n" "$pkg" \
+            "$(pkg_installed_ver "$pkg")" "$(pkg_upgrade_ver "$pkg")"
+    done
+    echo ""
+    echo "  💾 Free space on /opt: $(df -h /opt | awk 'END {print $(NF-2)}')"
+    echo "  Do not interrupt the upgrade or power off the router."
+    echo ""
+    printf "  Continue? [y/N]: " >&2
+    if [ -t 0 ]; then
+        read -r answer
+    else
+        read -r answer </dev/tty
+    fi
+    case "$answer" in
+        [Yy]|[Yy][Ee][Ss]) return 0 ;;
+    esac
+    return 1
+}
+
+# Upgraded packages bring back files and daemons that our packages manage
+restore_after_system_upgrade() {
+    fix_wget_path
+
+    case "$1" in
+        *" nginx"*)
+            # webui disables stock nginx (port 80 belongs to the Keenetic UI);
+            # the upgrade restores its init script as executable
+            if [ -x /opt/etc/init.d/S80nginx-webui ]; then
+                if [ -x /opt/etc/init.d/S80nginx ]; then
+                    chmod -x /opt/etc/init.d/S80nginx
+                fi
+                info "Restarting webui..."
+                /opt/etc/init.d/S80nginx-webui restart >/dev/null 2>&1 \
+                    || warn "webui did not restart — run kee-status"
+            fi
+            ;;
+    esac
+
+    case "$1" in
+        *" smartdns "*)
+            # The upgrade restores S38smartdns; if split DNS is disabled,
+            # S37 start puts it away again and there is nothing to restart
+            if [ -x /opt/etc/init.d/S37smartdns-conf ]; then
+                /opt/etc/init.d/S37smartdns-conf start >/dev/null 2>&1 || true
+                if [ -x /opt/etc/init.d/S38smartdns ]; then
+                    info "Restarting SmartDNS..."
+                    /opt/etc/init.d/S38smartdns restart >/dev/null 2>&1 \
+                        || warn "SmartDNS did not restart — run kee-status"
+                fi
+            fi
+            ;;
+    esac
+}
+
+upgrade_system() {
+    local list left pkg
+    list=$(upgradable_sys_pkgs | tr '\n' ' ')
+    if [ -z "$list" ]; then
+        info "Entware system packages are up to date"
+        return 0
+    fi
+
+    if ! entware_reachable; then
+        warn "Entware repository is unreachable — system packages not upgraded"
+        return 1
+    fi
+
+    echo ""
+    info "Upgrading Entware system packages..."
+    echo ""
+    # One call for all: loads the package lists once
+    # shellcheck disable=SC2086  # word splitting is intended
+    opkg upgrade $list 2>&1 | indent
+
+    # Packages still upgradable are the ones that failed
+    if ! _upgradable_cache=$(opkg list-upgradable 2>/dev/null); then
+        warn "Cannot check the result: opkg list-upgradable failed"
+        return 1
+    fi
+    left=" $(upgradable_sys_pkgs | tr '\n' ' ')"
+    for pkg in $list; do
+        case "$left" in
+            *" $pkg "*)
+                echo "  ❌ $pkg — upgrade failed"
+                FAILED=$((FAILED + 1))
+                ;;
+            *) UPGRADED=$((UPGRADED + 1)) ;;
+        esac
+    done
+
+    restore_after_system_upgrade " $list"
+    info "Other running services use the old versions until restarted — reboot the router when convenient"
+}
+
 # ── Package removal ──────────────────────────────────────────────
 # Removal order: reverse of catalog (webui first, base last)
 # geo-split-data is added explicitly since it's not in the menu catalog
@@ -620,27 +738,22 @@ show_menu() {
         echo "${hint} — choose packages or press A to install all"
     fi
 
-    # Entware system package upgrade hint
-    _sys_upgr_count=0
-    _sys_upgr_list=""
-    _kee_set=" $KEE_ALL_PKGS "
-    for _upkg in $(echo "$_upgradable_cache" | awk '$2=="-" && $4=="-" {print $1}'); do
-        case "$_kee_set" in
-            *" $_upkg "*) continue ;;  # kee package — skip
-        esac
-        _sys_upgr_count=$((_sys_upgr_count + 1))
-        _sys_upgr_list="${_sys_upgr_list:+$_sys_upgr_list, }$_upkg"
-    done
+    # Entware system packages (upgraded separately from ours)
+    _sys_upgr_list=$(upgradable_sys_pkgs)
+    _sys_upgr_count=$(echo "$_sys_upgr_list" | grep -c . || true)
     if [ "$_sys_upgr_count" -gt 0 ]; then
         echo ""
-        echo "  📦 ${_sys_upgr_count} Entware system package update(s): ${_sys_upgr_list}"
-        echo "     To upgrade, run:  opkg upgrade"
+        # shellcheck disable=SC2086  # joins lines with spaces
+        echo "  📦 ${_sys_upgr_count} Entware system package update(s):" $_sys_upgr_list
     fi
 
     echo ""
     echo "  A)  Install all packages"
     if [ "$_menu_upgr_count" -gt 0 ]; then
         echo "  P)  Upgrade ${_menu_upgr_count} package(s)"
+    fi
+    if [ "$_sys_upgr_count" -gt 0 ]; then
+        echo "  S)  Upgrade ${_sys_upgr_count} Entware system package(s)"
     fi
     echo "  F)  Force reinstall all packages"
     echo "  C)  Change channel (stable/dev)"
@@ -651,7 +764,7 @@ show_menu() {
 
 read_choice() {
     # Prompt goes to stderr so it is not captured by $()
-    printf "  Choose packages (e.g. 1 3 5, a=all, p=upgrade, f=force, u=uninstall, q=quit): " >&2
+    printf "  Choose packages (e.g. 1 3 5, a=all, p=upgrade, s=system, f=force, u=uninstall, q=quit): " >&2
     if [ -t 0 ]; then
         read -r choice
     else
@@ -683,7 +796,10 @@ parse_choice() {
                         fi
                         ;;
                     *)
-                        warn "Unknown option: $token (skipping)"
+                        case " $KEE_ALL_PKGS " in
+                            *" $token "*) pkgs="$pkgs $token" ;;
+                            *) warn "Unknown option: $token (skipping)" ;;
+                        esac
                         ;;
                 esac
             done
@@ -719,6 +835,7 @@ main() {
             --stable)    CHANNEL="stable" ;;
             --dev)       CHANNEL="dev" ;;
             --uninstall) UNINSTALL=true ;;
+            --upgrade-system) UPGRADE_SYSTEM=true ;;
             *)           remaining="${remaining:+$remaining }$arg" ;;
         esac
     done
@@ -739,6 +856,16 @@ main() {
     _add_extra_feed
     update_index
     cache_version_info
+
+    # Non-interactive: system packages first, then the requested ones
+    if $UPGRADE_SYSTEM; then
+        upgrade_system || exit 1
+        if [ -z "$remaining" ]; then
+            show_summary
+            exit 0
+        fi
+        cache_version_info
+    fi
 
     # Non-interactive: packages passed as arguments
     if [ -n "$remaining" ]; then
@@ -776,6 +903,16 @@ main() {
                     continue
                 fi
                 install_packages "$pkgs"
+                show_summary
+                break
+                ;;
+            [Ss])
+                if [ -z "$(upgradable_sys_pkgs)" ]; then
+                    info "Entware system packages are up to date"
+                    continue
+                fi
+                confirm_system_upgrade || continue
+                upgrade_system || exit 1
                 show_summary
                 break
                 ;;

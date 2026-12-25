@@ -5,6 +5,16 @@ All notable changes to `keenetic-entware-extras` (base package) are documented h
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.22.0] - 2026-12-26
+
+### Added
+- `scripts/install.sh`: upgrade of Entware system packages — menu item `S` (lists versions and free space, asks for confirmation) and the `--upgrade-system` flag (no confirmation). Replaces the "run `opkg upgrade`" hint. Checks that the Entware repository is reachable first. Afterwards restarts webui and SmartDNS if nginx or smartdns were upgraded, and keeps the stock `S80nginx` disabled (the upgrade makes it executable again, and it would take port 80 at boot)
+- `sys-tune` added to `README.md`, `user-manual.ru.md` and `releases/README.md`
+- RAM requirements in `README.md` and `user-manual.ru.md`: 128 MB supported, 256 MB recommended
+
+### Fixed
+- `scripts/install.sh`: package names as arguments (`sh -s -- geo-split webui`) were skipped as "Unknown option" — only menu numbers worked
+
 ## [0.21.1] - 2026-12-25
 
 ### Changed
@@ -13,14 +23,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 ## [0.21.0] - 2026-12-25
 
 ### Added
-- `lib/common.sh`: `mem_total_mb()` — total RAM in MB from `/proc/meminfo` (0 if unavailable). Used for low-RAM tuning on 128 MB routers (KN-2310)
+- `lib/common.sh`: `mem_total_mb()` — total RAM in MB from `/proc/meminfo` (0 if unavailable). Used for low-RAM tuning on 128 MB routers
 - `lib/common.sh`: `fw_version()` — firmware title (e.g. `5.2`) cached per boot in `/tmp/kee-fw-version` (keyed by kernel `boot_id`). Avoids spawning `ndmc` (~3 MB RSS, loads ndm) on every status poll
 - `lib/common.sh`: `json_escape_var()` — JSON escaping into `$_je` without forks for clean values (fallback to `json_escape_val` for `\`, `"`, tab, newline)
 - New package **`sys-tune`** registered in `build-ipk.sh`, `deploy.sh`, `install.sh` catalog, `Makefile`, `bug-report.sh`
 - `scripts/profile-ui.sh <host> [runs]` — dev tool: forks / wall time / CPU per WebUI status endpoint + memory snapshot
 
 ### Changed
-- `lib/status.sh`: `status_detail()` and `status_check_result()` build JSON in place — no `$(...)` subshells / `printf | awk` per field (previously ~4 processes per detail). All packages' `status.sh --json` benefit; measured fork-bound on 128 MB routers (KN-2310: ~770 forks per dashboard poll)
+- `lib/status.sh`: `status_detail()` and `status_check_result()` build JSON in place — no `$(...)` subshells / `printf | awk` per field (previously ~4 processes per detail). All packages' `status.sh --json` benefit; measured fork-bound on 128 MB routers (~770 forks per dashboard poll)
 
 ## [0.20.0] - 2026-11-05
 

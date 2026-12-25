@@ -14,7 +14,7 @@ MD5sum: caceaa5f70a6efd703b8f52715cafb7d
 SHA256sum: 4e16eeaefac194f0820fb394ce7499f764de94d2afeac4ac4b0458547baf65c8
 
 Package: geo-split
-Version: 0.20.0
+Version: 0.20.1
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras, geo-split-data, ip-full, curl, bind-dig, aggregate6, coreutils-touch
@@ -25,10 +25,10 @@ Description: Split routing by GeoIP subnets and domain lists for Keenetic/Entwar
  Uses ip rule + ip route (no iptables fwmark) for Keenetic NDM compatibility.
 Section: net
 Priority: optional
-Filename: geo-split_0.20.0_all.ipk
-Size: 40830
-MD5sum: 2f30cb9a3a186194042cb91415aecf7f
-SHA256sum: a91cddf4a309ced8949e2de8037af995d0a90f2d41ceb8b351207fd54ce26262
+Filename: geo-split_0.20.1_all.ipk
+Size: 41039
+MD5sum: 129bd15da85f42e3c23dcbe37ff19219
+SHA256sum: cb8b6968d7ef522cee84961757a4e8474a6fabcf0df42b482e29dde3a7731ce6
 
 Package: keenetic-entware-extras
 Version: 0.23.0

@@ -238,6 +238,20 @@ $_ck_rules_detail
 EOF
 }
 
+# Seconds since a routing table was filled.
+# Routes do not survive a reboot, so an age above the router uptime (or below 0)
+# means the table was filled at boot before NTP set the clock: use the uptime.
+# Args: $1 - stamp file
+table_age() {
+  local age uptime
+  age=$(( $(date +%s) - $(file_mtime "$1") ))
+  uptime=$(cut -d. -f1 /proc/uptime)
+  if [ "$age" -lt 0 ] || [ "$age" -gt "$uptime" ]; then
+    age="$uptime"
+  fi
+  echo "$age"
+}
+
 show_routes() {
   check_routes
   status_section "Routes"
@@ -246,7 +260,7 @@ show_routes() {
   stamp="${TABLE_STAMP_PREFIX}${DOMAIN_ROUTE_TABLE}.filled"
   if [ "$_ck_domain_routes" -gt 0 ]; then
     if [ -f "$stamp" ]; then
-      age_label="$(format_age "$(( $(date +%s) - $(file_mtime "$stamp") ))")"
+      age_label="$(format_age "$(table_age "$stamp")")"
       status_line "Domains" "$_ck_domain_routes routes in table $DOMAIN_ROUTE_TABLE, filled ${age_label} ago" "ok"
     else
       status_line "Domains" "$_ck_domain_routes routes in table $DOMAIN_ROUTE_TABLE" "ok"
@@ -258,7 +272,7 @@ show_routes() {
   stamp="${TABLE_STAMP_PREFIX}${SUBNET_ROUTE_TABLE}.filled"
   if [ "$_ck_subnet_routes" -gt 0 ]; then
     if [ -f "$stamp" ]; then
-      age_label="$(format_age "$(( $(date +%s) - $(file_mtime "$stamp") ))")"
+      age_label="$(format_age "$(table_age "$stamp")")"
       status_line "Subnets" "$_ck_subnet_routes routes in table $SUBNET_ROUTE_TABLE, filled ${age_label} ago" "ok"
     else
       status_line "Subnets" "$_ck_subnet_routes routes in table $SUBNET_ROUTE_TABLE" "ok"

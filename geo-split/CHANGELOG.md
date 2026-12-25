@@ -5,6 +5,11 @@ All notable changes to `geo-split` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.20.1] - 2026-12-26
+
+### Fixed
+- `status`: after boot, table age could read "filled 50d ago" if the table was filled before NTP set the clock
+
 ## [0.20.0] - 2026-12-26
 
 ### Changed

@@ -194,7 +194,7 @@ opkg install smartdns-geo-conf
 opkg install smartdns-redirect
 opkg install net-check
 opkg install webui
-opkg install sys-tune   # системные твики, сейчас это zram-swap; пока только в канале dev
+opkg install sys-tune   # системные твики, сейчас это zram-swap
 ```
 
 ### Зависимости между модулями

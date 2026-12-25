@@ -88,8 +88,6 @@ A home for system-level tweaks, with status and settings in the web dashboard. I
 
 - **zram swap** — compressed swap in RAM, using the module that ships with the firmware. Turns itself on when the router has less than 256 MB RAM; the size is automatic (a quarter of RAM) or your own. On a 128 MB router it cut system CPU load from 70% to 8% and stopped out-of-memory kills.
 
-Currently available in the `dev` channel only.
-
 → [Details](sys-tune/README.md) · [User Manual (RU)](sys-tune/docs/user-manual.ru.md)
 
 ## Installation
@@ -135,10 +133,7 @@ EOF
 opkg update
 
 # Install (dependencies are resolved automatically)
-opkg install geo-split smartdns-geo-conf smartdns-redirect net-check webui
-
-# System tweaks: zram swap (dev channel only for now)
-opkg install sys-tune
+opkg install geo-split smartdns-geo-conf smartdns-redirect net-check webui sys-tune
 ```
 
 See [repository docs](releases/README.md) for channels (stable/dev), switching, and updating.

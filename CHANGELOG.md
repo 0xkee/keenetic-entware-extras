@@ -5,6 +5,14 @@ All notable changes to `keenetic-entware-extras` (base package) are documented h
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.22.1] - 2026-12-26
+
+### Fixed
+- `scripts/install.sh`: "Unknown package" after the fallback download (when `opkg update` fails) — indices were saved unpacked, but opkg reads only gzipped ones, so it saw no packages at all. Broken indices from earlier runs are downloaded again
+- `scripts/install.sh`: packages missing from the current channel (e.g. `sys-tune` in `stable`) ended with "install failed" — the menu now shows `not in stable`, and installation skips them with an explanation
+- `scripts/install.sh`: feed versions were empty in the menu with gzipped package indices (what `opkg update` saves)
+- `scripts/install.sh`: `--stable` / `--dev` kept using the old channel's package index for up to 10 minutes after switching
+
 ## [0.22.0] - 2026-12-26
 
 ### Added

@@ -33,6 +33,7 @@ indent() { while IFS= read -r line; do printf '     %s\n' "$line"; done; }
 INSTALLED=0
 UPGRADED=0
 SKIPPED=0
+UNAVAILABLE=0
 FAILED=0
 REMOVED=0
 
@@ -75,7 +76,9 @@ cache_version_info() {
     printf "→ Checking installed packages..." >&2
     local idx="/opt/var/opkg-lists/${FEED_NAME}"
     if [ -f "$idx" ]; then
-        _feed_versions=$(awk '/^Package:/{p=$2} /^Version:/{print p" "$2}' "$idx")
+        # opkg keeps indices gzipped
+        _feed_versions=$(gunzip -c < "$idx" 2>/dev/null \
+            | awk '/^Package:/{p=$2} /^Version:/{print p" "$2}')
     fi
     _installed_versions=$(opkg list-installed 2>/dev/null || true)
     _upgradable_cache=$(opkg list-upgradable 2>/dev/null || true)
@@ -85,6 +88,16 @@ cache_version_info() {
 # Feed version for a package (from cached index)
 pkg_feed_ver() {
     echo "$_feed_versions" | awk -v p="$1" '$1==p {print $2; exit}'
+}
+
+# True if a menu package is missing from the current channel.
+# An unreadable index (no versions at all) does not count.
+pkg_not_in_channel() {
+    [ -n "$_feed_versions" ] || return 1
+    case " $ALL_PKGS" in
+        *" $1 "*) [ -z "$(pkg_feed_ver "$1")" ] ;;
+        *) return 1 ;;
+    esac
 }
 
 # Installed version for a package (from cached list)
@@ -228,6 +241,8 @@ add_feed() {
         sed -i "s|^src/gz ${FEED_NAME} .*|src/gz ${FEED_NAME} ${feed_url}|" \
             /opt/etc/opkg.conf
         echo "  🔄 Feed updated: ${FEED_NAME} → ${feed_url}"
+        # The index on disk belongs to the old channel
+        rm -f "/opt/var/opkg-lists/${FEED_NAME}"
         return 0
     fi
 
@@ -330,7 +345,8 @@ _find_tunnel_ip() {
     return 1
 }
 
-# Download a single feed index: Packages.gz → gunzip → /opt/var/opkg-lists/<name>
+# Download a single feed index: Packages.gz → /opt/var/opkg-lists/<name>
+# Must stay gzipped: opkg ignores plain-text indices ("Unknown package")
 # Usage: _download_feed <name> <url> [bind_ip]
 _download_feed() {
     local name="$1" url="$2" bind_ip="${3:-}"
@@ -339,14 +355,13 @@ _download_feed() {
 
     if [ -n "$bind_ip" ]; then
         wget --bind-address="$bind_ip" -T 10 --tries=2 -q -O - \
-            "${url}/Packages.gz" 2>/dev/null \
-            | gunzip > "${dest}.tmp" 2>/dev/null || rc=1
+            "${url}/Packages.gz" > "${dest}.tmp" 2>/dev/null || rc=1
     else
-        wget -T 10 --tries=2 -q -O - "${url}/Packages.gz" 2>/dev/null \
-            | gunzip > "${dest}.tmp" 2>/dev/null || rc=1
+        wget -T 10 --tries=2 -q -O - "${url}/Packages.gz" \
+            > "${dest}.tmp" 2>/dev/null || rc=1
     fi
 
-    if [ "$rc" -ne 0 ] || [ ! -s "${dest}.tmp" ]; then
+    if [ "$rc" -ne 0 ] || ! gunzip -t < "${dest}.tmp" 2>/dev/null; then
         rm -f "${dest}.tmp"
         return 1
     fi
@@ -391,8 +406,10 @@ _download_kee_feeds_direct() {
 update_index() {
     # Skip if index exists and is fresh (< 10 min old)
     # $1 = "force" to skip freshness check (e.g. after channel change)
+    # A plain-text index (left by installer < 0.22.1) is unreadable for opkg
     idx_file="/opt/var/opkg-lists/${FEED_NAME}"
-    if [ "${1-}" != "force" ] && [ -f "$idx_file" ] && ! $FORCE; then
+    if [ "${1-}" != "force" ] && ! $FORCE \
+        && gunzip -t < "$idx_file" 2>/dev/null; then
         age=$(( $(date +%s) - $(date -r "$idx_file" +%s 2>/dev/null || echo 0) ))
         if [ "$age" -lt 600 ]; then
             echo "  ⏭  Package index is fresh ($(( age / 60 ))m ago)"
@@ -444,6 +461,12 @@ update_index() {
 install_pkg() {
     pkg="$1"
     _tmp="/tmp/kee-install-$$-${pkg}"
+
+    if pkg_not_in_channel "$pkg"; then
+        echo "  ⏭  $pkg — not available in the '$CHANNEL' channel yet"
+        UNAVAILABLE=$((UNAVAILABLE + 1))
+        return 0
+    fi
 
     if $FORCE; then
         echo "  📦 $pkg (--force-reinstall)"
@@ -699,6 +722,9 @@ show_menu() {
         elif [ -n "$inst_ver" ]; then
             icon="✅"
             ver_text="${inst_ver}"
+        elif pkg_not_in_channel "$name"; then
+            icon="· "
+            ver_text="not in ${CHANNEL}"
         else
             icon="· "
             ver_text="${feed_ver} new"
@@ -816,6 +842,7 @@ show_summary() {
     [ "$INSTALLED" -gt 0 ] && parts="✅ $INSTALLED installed"
     [ "$UPGRADED" -gt 0 ]  && parts="${parts:+$parts | }🔄 $UPGRADED upgraded"
     [ "$SKIPPED" -gt 0 ]   && parts="${parts:+$parts | }⏭  $SKIPPED up to date"
+    [ "$UNAVAILABLE" -gt 0 ] && parts="${parts:+$parts | }⏭  $UNAVAILABLE not in $CHANNEL"
     [ "$FAILED" -gt 0 ]    && parts="${parts:+$parts | }❌ $FAILED failed"
     echo "📊 Done: ${parts:-nothing to do}"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

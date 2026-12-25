@@ -117,7 +117,6 @@
     .route-diagram { max-width: 100%; padding: 8px 0; }
     .route-node-label { font-size: 10px; }
     .route-node-sublabel { font-size: 8px; }
-    .route-verdict-text { font-size: 9px; }
 }
 @media (max-width: 400px) {
     .route-node-label { font-size: 9px; }

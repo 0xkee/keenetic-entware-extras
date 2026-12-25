@@ -5,6 +5,17 @@ All notable changes to `smartdns-geo-conf` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.16.0] - 2026-12-25
+
+### Added
+- **`CACHE_SIZE`** config option (`defaults.conf`) — `""` = auto by RAM: <256 MB → `cache-size 4096`, otherwise template value (20000). Explicit number overrides. Applied by `S37smartdns-conf` to the active `smartdns.conf` on start/restart/enable (split template untouched)
+
+### Fixed
+- **OOM on 128 MB routers** — on KN-2310 with KeeneticOS 5.2 the kernel OOM-killer repeatedly killed smartdns (29 kills in ~1.7 h). Smaller cache on low-RAM devices reduces smartdns RSS growth by ~8-12 MB
+
+### Dependencies
+- Requires `keenetic-entware-extras (>= 0.21.0)` (`mem_total_mb`)
+
 ## [0.15.1] - 2026-09-27
 
 ### Fixed

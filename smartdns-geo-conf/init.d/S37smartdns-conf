@@ -13,6 +13,7 @@
 #
 # shellcheck disable=SC1091
 # shellcheck disable=SC3043
+# shellcheck disable=SC2153  # CACHE_FILE/CACHE_SIZE come from sourced defaults.conf
 set -eu
 
 BASE="/opt/keenetic-entware-extras/smartdns-geo-conf"
@@ -73,10 +74,31 @@ do_generate() {
   fi
 }
 
+# Resolve effective cache-size: CACHE_SIZE override, else 4096 on <256 MB RAM.
+# stdout: number, or empty = keep template value
+resolve_cache_size() {
+  local _mb
+  if [ -n "${CACHE_SIZE:-}" ]; then
+    echo "$CACHE_SIZE"
+    return 0
+  fi
+  _mb="$(mem_total_mb)"
+  if [ "$_mb" -gt 0 ] && [ "$_mb" -lt 256 ]; then
+    echo 4096
+  fi
+}
+
 # Activate split-DNS config as active smartdns.conf
+# (with RAM-tuned cache-size; template CONF_SPLIT stays untouched).
 do_activate() {
+  local _cs
   if [ -f "$CONF_SPLIT" ]; then
     cp "$CONF_SPLIT" "$CONF"
+    _cs="$(resolve_cache_size)"
+    case "$_cs" in
+      ''|*[!0-9]*) ;;
+      *) sed -i "s/^cache-size .*/cache-size $_cs/" "$CONF" ;;
+    esac
   fi
 }
 

@@ -81,7 +81,7 @@ opkg install webui
 | `ENABLED` | `"yes"` | Включить/выключить сервис |
 | `LISTEN_PORT` | `8080` | Порт nginx-webui |
 | `INJECT_SIDEBAR` | `0` | Инъекция sidebar-меню в stock UI (0/1) |
-| `DASH_POLL_INTERVAL` | `30000` | Интервал автообновления дашборда (мс) |
+| `DASH_POLL_INTERVAL_SEC` | `30` | Интервал автообновления дашборда (секунды). С версии 0.42.0 заменяет `DASH_POLL_INTERVAL` (мс), старое значение пересчитывается автоматически |
 
 ### Применить изменения
 
@@ -268,7 +268,7 @@ opkg install webui
 | **Geo-Split** | GEO_ZONE, ROUTE_OUT, ROUTE_IN, ROUTE_GW, таблицы маршрутизации, DNS-порт, интервалы обновления |
 | **SmartDNS** | ZONE_DNS_PROVIDER, OTHER_DNS_PROVIDER и другие |
 | **SmartDNS Redirect** | UPSTREAM_PORT, INTERFACES |
-| **WebUI** | LISTEN_PORT, INJECT_SIDEBAR, DASH_POLL_INTERVAL |
+| **WebUI** | LISTEN_PORT, INJECT_SIDEBAR, DASH_POLL_INTERVAL_SEC |
 
 #### Как работает
 

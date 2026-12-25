@@ -19,6 +19,7 @@
         { id: 'geo-split',          label: 'Geo Split',    url: '/custom/#geo-split' },
         { id: 'smartdns',           label: 'SmartDNS Geo-Config', url: '/custom/#smartdns' },
         { id: 'smartdns-redirect',  label: 'DNS Redirect', url: '/custom/#smartdns-redirect' },
+        { id: 'sys-tune',           label: 'System Tune',  url: '/custom/#sys-tune' },
         { id: 'webui',              label: 'WebUI',        url: '/custom/#webui' },
     ];
 
@@ -26,11 +27,9 @@
 
     var injected = false;
     var activeItem = null;
-    var insertingIframe = false;
+    var menuGroupOpen = false;        // Our group expanded while the stock menu itself is collapsed
     var ROUTE_POLL_INTERVAL = 2000;   // Route change detection interval (ms)
     var DRAG_SETTLE_DELAY = 300;      // Delay after drag to let CDK animation finish (ms)
-    var RESTORE_OBSERVER_DELAY = 3000; // Delay before setting up content restore observer (ms)
-    var IFRAME_INSERT_GUARD = 100;    // Guard delay after iframe insertion (ms)
 
     /** Ticker for live uptime/freshness counters — updates dashboard chip DOM. */
     var ticker = EW.createTicker(function(id, currentSeconds) {
@@ -45,7 +44,7 @@
 
     /** Fast poller for geo-split during background updates. */
     var geoPoller = EW.createPoller(
-        function() { EW._dash.fetchSingleServiceStatus('geo-split'); },
+        function() { EW._dash.fetchSingleServiceStatus('geo-split', true); },
         EW._dash.TOGGLE_FAST_POLL,
         function() {
             var card = document.querySelector('.ew-dash-card');
@@ -343,7 +342,7 @@
 
     // ═══════════════════════════════════════════════════════════════════
     // §4. SIDEBAR — menu section + iframe navigation
-    //     Sidebar DOM, iframe loading, restore on stock menu click.
+    //     Sidebar DOM, collapse state, history-driven iframe view.
     // ═══════════════════════════════════════════════════════════════════
 
     /**
@@ -354,22 +353,26 @@
      */
     function buildSection() {
         var section = document.createElement('div');
-        section.className = 'entware-menu-section';
+        section.className = 'menu__group entware-menu-section';
 
         // Group header — stock classes: menu__header menu-subtitle
         var header = document.createElement('div');
         header.setAttribute('role', 'menuitem');
         header.tabIndex = 0;
-        header.className = 'menu__header menu-subtitle menu-subtitle--expanded';
+        header.className = 'menu__header menu-subtitle';
         header.innerHTML =
             '<ndw-svg-icon class="menu-subtitle__icon">' +
-                '<svg class="ndw-svg-icon svg-settings-dims" style="width:24px;height:24px;fill:currentColor;">' +
+                '<svg class="ndw-svg-icon svg-settings-dims" style="width:100%;height:100%;fill:currentColor;">' +
                     '<use href="./assets/sprite/sprite.svg#settings"></use>' +
                 '</svg>' +
             '</ndw-svg-icon>' +
-            '<div class="menu-subtitle__label menu-subtitle__label--wrapped">' +
+            '<div class="menu-subtitle__label">' +
                 'Entware Extras' +
             '</div>';
+        header.addEventListener('click', openMenuGroup);
+        header.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') openMenuGroup();
+        });
         section.appendChild(header);
 
         // Items list — stock classes: menu__pages page-link
@@ -400,6 +403,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 showInContent(item);
+                closeMenuAfterClick();
             });
 
             li.appendChild(link);
@@ -410,65 +414,181 @@
         return section;
     }
 
-    // ── Show custom page in layout__content iframe ───────────────────────────
+    // ── Sidebar collapse state ───────────────────────────────────────────────
+
+    /** Set class on element only when it differs (avoids MutationObserver loops). */
+    function setClass(el, cls, on) {
+        if (el && el.classList.contains(cls) !== !!on) el.classList.toggle(cls, !!on);
+    }
 
     /**
-     * Load a custom page inside the Keenetic layout content area via iframe.
-     * Uses pushState (same URL) for browser Back support. The popstate handler
-     * only removes the iframe on Back (exit-only) — does NOT re-show on Forward.
-     * This avoids conflicts with Angular's router which ignores same-URL popstate.
-     * @param {{id: string, url: string}} item
+     * Read stock menu state from the classes Angular renders.
+     * expanded — whole menu open (toggle button / mobile burger)
+     * groupOpen — menu collapsed, but one stock group is opened by click
      */
-    function showInContent(item) {
+    function readMenuState(menu) {
+        var expanded = !!menu.querySelector('.menu-toggle--expanded');
+        return {
+            expanded: expanded,
+            groupOpen: !expanded && !!menu.querySelector('.menu__container--expanded'),
+            narrow: !!menu.querySelector('.menu__group--narrow:not(.entware-menu-section)')
+        };
+    }
+
+    /** Mirror stock menu state onto our section — same classes as stock groups. Idempotent. */
+    function syncMenuSection() {
+        var menu = document.querySelector('ndw-menu');
+        if (!menu) return;
+        setClass(menu, 'ew-page-active', activeItem);
+
+        var section = menu.querySelector('.entware-menu-section');
+        if (!section) return;
+        var st = readMenuState(menu);
+        if (st.expanded || st.groupOpen) menuGroupOpen = false;
+        var open = st.expanded || menuGroupOpen;
+        setClass(menu, 'ew-group-open', menuGroupOpen);
+
+        setClass(section, 'menu__group--collapsed', !open);
+        setClass(section, 'menu__group--narrow', st.narrow);
+
+        var header = section.querySelector('.menu-subtitle');
+        setClass(header, 'menu-subtitle--expanded', open);
+        setClass(header, 'menu-subtitle--active', !open && activeItem);
+        setClass(header, 'menu-subtitle--narrow', st.narrow);
+
+        var label = section.querySelector('.menu-subtitle__label');
+        var stockLabel = menu.querySelector('.menu__group:not(.entware-menu-section) .menu-subtitle__label');
+        setClass(label, 'menu-subtitle__label--hidden', !open && !st.groupOpen);
+        setClass(label, 'menu-subtitle__label--wrapped',
+            stockLabel && stockLabel.classList.contains('menu-subtitle__label--wrapped'));
+
+        section.querySelectorAll('.page-link__link').forEach(function(el) {
+            setClass(el, 'page-link__link--active', el.id === 'entware-item-' + activeItem);
+        });
+    }
+
+    /** Header click with collapsed menu: open our group (stock toggleGroupMenu behaviour). */
+    function openMenuGroup() {
+        var menu = document.querySelector('ndw-menu');
+        if (!menu) return;
+        var st = readMenuState(menu);
+        if (st.expanded) return;
+        // Only one group may be open: Escape is the stock way to close its group
+        if (st.groupOpen) {
+            document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        }
+        // Defer: Angular re-renders the closed stock group first
+        requestAnimationFrame(function() {
+            menuGroupOpen = true;
+            syncMenuSection();
+        });
+    }
+
+    /** Page selected: close our group; on narrow screens also close the menu, as stock does. */
+    function closeMenuAfterClick() {
+        var menu = document.querySelector('ndw-menu');
+        var st = menu && readMenuState(menu);
+        menuGroupOpen = false;
+        if (st && st.expanded && st.narrow) menu.querySelector('.menu-toggle').click();
+        syncMenuSection();
+    }
+
+    // ── Custom page view (iframe) — driven by history.state ──────────────────
+    //
+    // history.state.__ew of the top window is the only source of truth: set →
+    // custom page shown, absent → stock page. URL stays the stock one, so Angular
+    // Router skips our entries (same-URL navigation) and preserves __ew when it
+    // rewrites state on popstate. The iframe never adds history entries itself:
+    // location.replace() here, EW.onEmbeddedTab() for tab clicks inside (app.js).
+
+    /** @returns {object|null} CUSTOM_ITEMS entry for the current history entry */
+    function currentItem() {
+        var id = history.state && history.state.__ew;
+        for (var i = 0; id && i < CUSTOM_ITEMS.length; i++) {
+            if (CUSTOM_ITEMS[i].id === id) return CUSTOM_ITEMS[i];
+        }
+        return null;
+    }
+
+    /** @returns {Element|null} Stock layout content container */
+    function findContent() {
         var menu = document.querySelector('ndw-menu');
         var content = null;
         if (menu && menu.parentElement) {
-            content = menu.parentElement.querySelector('[class*="layout__content"]');
-            if (!content) content = menu.nextElementSibling;
+            content = menu.parentElement.querySelector('[class*="layout__content"]') ||
+                      menu.nextElementSibling;
         }
-        if (!content) content = document.querySelector('[class*="layout__content"]');
+        return content || document.querySelector('[class*="layout__content"]');
+    }
 
-        if (!content) {
+    /**
+     * Navigate to a custom page: push history entry, then render from it.
+     * @param {{id: string, url: string}} item
+     */
+    function showInContent(item) {
+        if (!findContent()) {
             window.open(item.url, '_blank');
             return;
         }
-
-        // Remove active from stock menu items
-        document.querySelectorAll('.menu__item--active, .page-link__link--active').forEach(function(el) {
-            el.classList.remove('menu__item--active', 'page-link__link--active');
-        });
-        // Set our active state
-        document.querySelectorAll('.entware-menu-section .page-link__link').forEach(function(el) {
-            el.classList.remove('page-link__link--active');
-        });
-        var el = document.getElementById('entware-item-' + item.id);
-        if (el) el.classList.add('page-link__link--active');
-        activeItem = item.id;
-
-        // Push history entry for browser Back button (same URL — Angular ignores same-URL popstate)
-        history.pushState({ __ew: item.id }, '');
-
-        insertingIframe = true;
-        var iframe = document.getElementById('entware-iframe');
-        if (!iframe) {
-            for (var i = 0; i < content.children.length; i++) {
-                content.children[i].dataset.entwareHidden = content.children[i].style.display;
-                content.children[i].style.display = 'none';
-            }
-            iframe = document.createElement('iframe');
-            iframe.id = 'entware-iframe';
-            iframe.style.cssText = 'width:100%;height:100%;border:none;min-height:calc(100vh - 64px);background:var(--background, #1b2434);display:block;';
-            content.appendChild(iframe);
+        var cur = currentItem();
+        if (!cur || cur.id !== item.id) {
+            history.pushState(Object.assign({}, history.state, { __ew: item.id }), '');
         }
-        iframe.src = item.url;
-
-        // Send stock CSS URL to iframe for theme resilience
-        iframe.onload = function() {
-            sendCSSUrlToIframe(iframe);
-        };
-
-        setTimeout(function() { insertingIframe = false; }, IFRAME_INSERT_GUARD);
+        syncView();
     }
+
+    /** Leave custom page for the stock page with the same URL (Angular won't navigate). */
+    function leaveToStock() {
+        var state = Object.assign({}, history.state);
+        delete state.__ew;
+        history.pushState(state, '');
+        syncView();
+    }
+
+    /** Make the DOM match the current history entry. Idempotent, called on any change. */
+    function syncView() {
+        var item = currentItem();
+        var iframe = document.getElementById('entware-iframe');
+        if (!item) {
+            if (iframe || activeItem) removeIframe();
+        } else {
+            var content = findContent();
+            if (!content) return;   // layout not rendered yet — observer will call again
+            if (!iframe) {
+                iframe = document.createElement('iframe');
+                iframe.id = 'entware-iframe';
+                iframe.style.cssText = 'width:100%;height:100%;border:none;min-height:calc(100vh - 64px);background:var(--background, #1b2434);display:block;';
+                // Send stock CSS URL to iframe for theme resilience
+                iframe.onload = function() { sendCSSUrlToIframe(iframe); };
+                iframe.src = item.url;   // before append: initial load adds no history entry
+                content.appendChild(iframe);
+            } else if (activeItem !== item.id) {
+                var hash = item.url.split('#')[1] || '';
+                var win = iframe.contentWindow;
+                if (win.location.hash.replace('#', '') !== hash) {
+                    // '#all' keeps it a fragment navigation (no iframe reload)
+                    win.location.replace('/custom/#' + (hash || 'all'));
+                }
+            }
+            for (var i = 0; i < content.children.length; i++) {
+                var child = content.children[i];
+                if (child !== iframe && !('entwareHidden' in child.dataset)) {
+                    child.dataset.entwareHidden = child.style.display;
+                    child.style.display = 'none';
+                }
+            }
+            activeItem = item.id;
+        }
+        syncMenuSection();
+    }
+
+    /** Tab clicked inside the embedded page (called from app.js). */
+    EW.onEmbeddedTab = function(tabId) {
+        var id = (tabId === 'all') ? 'dashboard' : tabId;
+        for (var i = 0; i < CUSTOM_ITEMS.length; i++) {
+            if (CUSTOM_ITEMS[i].id === id) showInContent(CUSTOM_ITEMS[i]);
+        }
+    };
 
     // ── CSS URL resilience ───────────────────────────────────────────────────
 
@@ -493,20 +613,14 @@
 
     // ── Remove iframe ────────────────────────────────────────────────────────
 
-    /**
-     * Remove the custom iframe, restore hidden Angular content, reset menu state.
-     * Restores display of children hidden by showInContent().
-     */
+    /** Remove the custom iframe and restore stock content hidden by syncView(). */
     function removeIframe() {
         activeItem = null;
-        document.querySelectorAll('.entware-menu-section .page-link__link').forEach(function(el) {
-            el.classList.remove('page-link__link--active');
-        });
         var iframe = document.getElementById('entware-iframe');
         if (iframe) {
             var content = iframe.parentElement;
             iframe.remove();
-            // Restore Angular children that were hidden by showInContent()
+            // Restore Angular children that were hidden by syncView()
             if (content) {
                 for (var i = 0; i < content.children.length; i++) {
                     var child = content.children[i];
@@ -519,48 +633,105 @@
         }
     }
 
-    // ── Restore on stock menu click + Angular navigation ─────────────────────
+    // ── Stock navigation to the page under our iframe ────────────────────────
+    //
+    // Angular ignores navigation to the page it already shows, so no history entry
+    // appears and we must leave ourselves. Navigation to other pages needs nothing:
+    // Angular pushes an entry without __ew and syncView() follows.
+
+    /** Router pages found by header search (knowledge base results open a new tab). */
+    var SEARCH_RESULT = '.search-results-block:not(.search-results-knowledge-block) .search-results-block__item';
+    var SAME_PAGE_CHECK_DELAY = 200;  // Time for Angular to start a real navigation (ms)
+
+    /** Did the click hit a stock link to the page Angular currently shows? */
+    function isLinkToCurrentPage(e) {
+        var path = location.pathname;
+        // Router logo: goToDashboard() by click handler, no href
+        if (e.target.closest('.header__wrapper')) return path === '/dashboard';
+
+        var link = e.target.closest('a[href]');
+        if (!link || link.target === '_blank' || link.origin !== location.origin ||
+            e.ctrlKey || e.metaKey || e.shiftKey) return false;
+        return link.pathname === path;
+    }
 
     /**
-     * Set up listeners to remove iframe when user navigates via stock menu.
-     * No popstate handler here — Angular owns the browser history.
-     * Back/forward within the custom page is iframe-internal (app.js).
+     * Menu item of the current page when its URL is nested (/wired →
+     * /wired/GigabitEthernet1). Stock onMenuItemClick() cancels such clicks on all
+     * pages except Segments, where Angular does navigate.
      */
-    function setupRestore() {
-        // Capture-phase click: detect stock sidebar navigation
+    function isMenuLinkToParentPage(e) {
+        var link = e.target.closest('ndw-menu a[href]');
+        return !!link && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+            location.pathname.indexOf(link.pathname + '/') === 0;
+    }
+
+    /**
+     * Stock pages redirect to a nested URL after their data loads (/wired →
+     * /wired/GigabitEthernet1) by replacing the current entry. If our page was opened
+     * meanwhile, keep __ew — otherwise the late redirect closes it.
+     * Replacing with an unrelated URL (e.g. /login) still drops it.
+     */
+    function keepViewOnRedirect() {
+        var replaceState = history.replaceState;
+        history.replaceState = function(state, title, url) {
+            try {
+                var ew = history.state && history.state.__ew;
+                if (ew && !(state && state.__ew)) {
+                    var path = url ? new URL(url, document.baseURI).pathname : location.pathname;
+                    if (path === location.pathname || path.indexOf(location.pathname + '/') === 0) {
+                        state = Object.assign({}, state, { __ew: ew });
+                    }
+                }
+            } catch (_) { /* never break stock navigation */ }
+            return replaceState.call(history, state, title, url);
+        };
+    }
+
+    /** Leave unless Angular has navigated by itself (target URL is not known upfront). */
+    function leaveIfNotNavigated() {
+        var path = location.pathname;
+        setTimeout(function() {
+            if (activeItem && location.pathname === path) leaveToStock();
+        }, SAME_PAGE_CHECK_DELAY);
+    }
+
+    // ── View / menu listeners ────────────────────────────────────────────────
+
+    var navigationReady = false;
+
+    /** Set up history and click listeners (once — tryInject() may run repeatedly). */
+    function setupNavigation() {
+        if (navigationReady) return;
+        navigationReady = true;
+
+        keepViewOnRedirect();
+        window.addEventListener('popstate', syncView);
+
         document.addEventListener('click', function(e) {
-            var item = e.target.closest('.menu__item, .page-link__link');
-            if (item && !item.closest('.entware-menu-section') && activeItem) {
-                removeIframe();
+            if (e.target.closest('.entware-menu-section')) return;
+            if (menuGroupOpen) {
+                menuGroupOpen = false;
+                syncMenuSection();
+            }
+            if (!activeItem) return;
+            if (isLinkToCurrentPage(e)) leaveToStock();
+            else if (isMenuLinkToParentPage(e) || e.target.closest(SEARCH_RESULT)) leaveIfNotNavigated();
+        }, true);
+
+        document.addEventListener('keydown', function(e) {
+            // Enter in header search opens the highlighted result
+            if (e.key === 'Enter' && activeItem && e.target.closest('.header__search-field') &&
+                document.querySelector(SEARCH_RESULT + '.search-results-block__item--highlighted')) {
+                leaveIfNotNavigated();
+            }
+            if (e.key === 'Escape' && menuGroupOpen) {
+                menuGroupOpen = false;
+                syncMenuSection();
             }
         }, true);
 
-        // Browser Back button: exit-only popstate handler.
-        // When user presses Back while custom page is shown, we remove iframe.
-        // We do NOT re-show iframe on Forward — that avoids Angular router conflicts.
-        // Angular also receives this popstate but ignores it (same-URL = no navigation).
-        window.addEventListener('popstate', function(e) {
-            if (activeItem && !(e.state && e.state.__ew)) {
-                removeIframe();
-            }
-        });
-
-        // MutationObserver: catch Angular's own navigation (route change replaces content)
-        setTimeout(function() {
-            var content = document.querySelector('[class*="layout__content"]');
-            if (!content) {
-                var menu = document.querySelector('ndw-menu');
-                if (menu) content = menu.nextElementSibling;
-            }
-            if (content) {
-                var obs = new MutationObserver(function() {
-                    if (insertingIframe) return;
-                    var iframe = document.getElementById('entware-iframe');
-                    if (iframe) removeIframe();
-                });
-                obs.observe(content, { childList: true });
-            }
-        }, RESTORE_OBSERVER_DELAY);
+        syncView();   // page reload on a custom page: history.state survives
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -577,7 +748,7 @@
         if (!__cfg.injectSidebar) {
             injected = true;
             injectDashStyles();
-            setupRestore(); // Always needed: showInContent() is reachable via dashboard card click
+            setupNavigation(); // Always needed: showInContent() is reachable via dashboard card click
             ewScheduleReconcile('no-sidebar');
             return true;
         }
@@ -591,7 +762,8 @@
         container.appendChild(buildSection());
         injected = true;
         injectDashStyles();
-        setupRestore();
+        setupNavigation();
+        syncMenuSection();
         ewScheduleReconcile('after-sidebar');
         return true;
     }
@@ -640,6 +812,8 @@
         if (!injected) {
             tryInject();
         }
+        // Follow Angular: route changes, menu collapse/expand
+        if (navigationReady) syncView();
         // Dashboard reconcile (coalesced via ewScheduled flag)
         ewScheduleReconcile('mutation');
         } catch (_) {}
@@ -660,11 +834,12 @@
             tryInject();
         }
 
+        // Safety net: history changed without DOM mutations
+        if (navigationReady) syncView();
+
         // Reset dashboard state on route change
         if (currentPath !== lastPath) {
             lastPath = currentPath;
-            // Safety net: remove iframe if Angular navigated while it was showing
-            if (activeItem) removeIframe();
             EW._dash.stopPolling();
             // Clear our markers — let Angular manage its own rows
             var marked = document.querySelectorAll('[' + EW_ATTR + ']');

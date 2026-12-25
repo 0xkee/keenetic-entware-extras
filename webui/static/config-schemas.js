@@ -75,8 +75,25 @@ var CONFIG_SCHEMAS = {
           desc: 'Listen port for nginx-webui. Changing this will make the page reload on the new port.' },
         { key: 'INJECT_SIDEBAR', label: 'Inject Sidebar', type: 'toggle', on: '1', off: '0', hint: 'Stock Keenetic menu patch',
           desc: 'When 1: adds "Entware Extras" group with pages into the stock Keenetic sidebar. When 0: stock sidebar untouched.' },
-        { key: 'DASH_POLL_INTERVAL', label: 'Poll Interval', type: 'number', min: 1000, hint: 'Milliseconds',
-          desc: 'Dashboard auto-refresh polling interval in milliseconds. Lower = more responsive but more traffic.' }
+        { key: 'DASH_POLL_INTERVAL_SEC', label: 'Poll Interval', type: 'number', min: 1, max: 86400, hint: 'Seconds (default 30)',
+          desc: 'Dashboard auto-refresh polling interval in seconds. Lower = more responsive but more traffic.' },
+        { key: 'NGINX_WORKERS', label: 'Nginx Workers', type: 'select',
+          options: [{ value: '', label: 'Auto by RAM (<256 MB \u2192 2)' }, { value: 'auto', label: 'CPU cores' },
+                    { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '4', label: '4' }],
+          hint: 'WebUI restarts after save',
+          desc: 'Number of nginx-webui worker processes. Each worker uses ~2-3 MB RAM; status scripts run in parallel across workers. Auto: 2 workers on low-RAM routers (<256 MB, e.g. KN-2310), otherwise one per CPU core.' }
+    ],
+    'sys-tune': [
+        { key: 'ZRAM_SIZE', label: 'zram Swap', type: 'select',
+          options: [{ value: '', label: 'Auto (RAM/4 if <256 MB, else off)' }, { value: '0', label: 'Off' },
+                    { value: '16', label: '16 MB' }, { value: '32', label: '32 MB' },
+                    { value: '64', label: '64 MB' }, { value: '128', label: '128 MB' }],
+          hint: 'New size applies after reboot',
+          desc: 'Compressed swap in RAM. Stops thrashing and OOM kills on low-RAM routers (KN-2310: sys CPU 70% \u2192 8%). Turning on/off applies immediately; a size change needs a reboot (zram cannot be resized live on Keenetic kernels).' },
+        { key: 'ZRAM_ALGO', label: 'Compression', type: 'select',
+          options: [{ value: 'lzo', label: 'lzo (fastest)' }, { value: 'zstd', label: 'zstd (better ratio)' }, { value: 'deflate', label: 'deflate' }],
+          hint: 'Applies after reboot',
+          desc: 'zram compression algorithm. lzo: lowest CPU cost (recommended for MIPS). zstd/deflate compress better but use more CPU.' }
     ]
 };
 
@@ -85,5 +102,6 @@ var CONFIG_LABELS = {
     'geo-split': 'Geo-Split',
     'smartdns': 'SmartDNS Geo-Config',
     'smartdns-redirect': 'DNS Redirect',
-    'webui': 'WebUI'
+    'webui': 'WebUI',
+    'sys-tune': 'System Tune'
 };

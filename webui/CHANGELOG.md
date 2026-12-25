@@ -5,6 +5,54 @@ All notable changes to `webui` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.42.2] - 2026-12-25
+
+### Fixed
+- **Return to a stock page with a nested URL** — stock item → custom page → the same stock item left the custom page open when the stock page redirects to a nested URL (e.g. `/wired` → `/wired/GigabitEthernet1`). Same for a header search result pointing to the page under the custom one
+- **Custom page closed by a late stock redirect** — opening a custom page right after a stock one (Wired, Modems, Traffic Monitor, eSIM…) closed it 1-2 s later, when the stock page redirected to its nested URL
+
+## [0.42.1] - 2026-12-25
+
+### Fixed
+- **Entware Extras section in collapsed stock menu** — section stayed expanded and its labels wrapped letter by letter in the 72px column. It now collapses to an icon and opens by click like stock groups (one group at a time, backdrop, Escape / outside click closes it); on narrow screens the menu closes after a page is selected
+- **Browser Back/Forward on custom pages** — history was written from three places (parent `pushState`, `iframe.src`, tab switches inside the iframe), so Back changed the iframe but not the menu, and Forward never reopened a page. Now `history.state` of the top window is the only source of truth and the iframe adds no entries. Back/Forward, tabs inside the page, leaving to a stock page and back, and page reload all restore the right view
+- Stock menu item of the page under the custom one no longer loses its highlight after returning
+
+## [0.42.0] - 2026-12-25
+
+### Changed
+- **Poll interval in seconds** — `DASH_POLL_INTERVAL` (ms, `30000`) replaced by `DASH_POLL_INTERVAL_SEC` (`30`) in config and WebUI settings, consistent with other packages. Validated as 1-86400
+
+### Migration
+- Automatic: `S80nginx-webui` converts the old key in `config.conf` on the first start after upgrade (`DASH_POLL_INTERVAL=15000` → `DASH_POLL_INTERVAL_SEC=15`; fractions rounded down, min 1). If both keys are set, the new one wins
+
+## [0.41.1] - 2026-12-25
+
+### Changed
+- Zone labels read from `lib/zones.txt` (renamed from `lib/zones.sh` in keenetic-entware-extras 0.21.1). Depends: `keenetic-entware-extras (>= 0.21.1)`
+- WebUI moved to the end of dashboard cards, tabs and stock sidebar menu (it has no enable/disable toggle)
+
+## [0.41.0] - 2026-12-25
+
+### Added
+- **ZRAM in sysinfo bar** — shown next to RAM only when `/dev/zram0` is an active swap (sys-tune): swap used %, tooltip with RAM used by zram (compressed), compression ratio and algorithm. `/api/system/info` gains `zram` object (`null` when inactive); read from `/proc/swaps` + `/sys/block/zram0/mm_stat` without forks
+
+## [0.40.0] - 2026-12-25
+
+### Added
+- **`NGINX_WORKERS`** config option (`defaults.conf`) — `""` = auto by RAM: <256 MB → 2 workers, otherwise `auto` (CPU cores). Explicit value overrides (`auto` or 1-16; invalid values fall back to auto)
+- **WebUI settings: "Nginx Workers"** — dropdown in WebUI config editor (Auto by RAM / CPU cores / 1 / 2 / 4). Validated server-side in `api-config.lua`; webui restarts after save
+- **sys-tune integration** — "System Tune" card (dashboard, sidebar, tab): zram size / compression ratio / MemAvailable, enable/disable toggle, settings editor (`ZRAM_SIZE`, `ZRAM_ALGO`, validated server-side). Package not installed → neutral grey card instead of an error
+- **`?fresh=1` for status endpoints** — UI fast-pollers (toggle settle, geo-split update progress, config save) accept server cache only if <3 s old; regular polling uses full TTL
+
+### Changed
+- **Status cache TTL ≥ poll interval** — effective TTL = max(endpoint TTL, `DASH_POLL_INTERVAL`) (endpoint TTLs unchanged: 5-15 s; default poll 30 s → 30 s). `STALE_TTL` 30 → 300 s, `LOCK_TTL` 45 → 60 s. Profiled on KN-2310: scripts run synchronously in the worker (1-16 s each), TTL shorter than poll made every poll a cache miss — worker busy 82% of the time, blocking :8080 requests incl. stock `/rci/` proxy. POST actions still invalidate cache instantly
+- **Low-RAM worker tuning** — `worker_processes` removed from `nginx.conf`, passed by `S80nginx-webui` via `-g`. On 128 MB routers (KN-2310, KeeneticOS 5.2) 4 workers + concurrent `io.popen` status.sh spikes pushed the system into OOM (smartdns killed, ndm/RCI timeouts). 2 workers save ~4-6 MB and limit concurrent popen calls; `1` stays available in settings
+- **Firmware version cached per boot** — `status.sh` (patch-state fallback) and `patch-stock-ui.sh` use `fw_version()` from lib instead of calling `ndmc -c "show version"` every time
+
+### Dependencies
+- Requires `keenetic-entware-extras (>= 0.21.0)` (`mem_total_mb`, `fw_version`)
+
 ## [0.39.1] - 2026-10-31
 
 ### Fixed

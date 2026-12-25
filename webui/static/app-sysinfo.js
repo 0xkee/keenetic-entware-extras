@@ -13,11 +13,12 @@ var SYSINFO_ICONS = {
     cpu: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px"><path d="M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"/></svg>',
     temp: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4zm-4-8c0-.55.45-1 1-1s1 .45 1 1h-1v1h1v2h-1v1h1v2h-2V5z"/></svg>',
     ram: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px"><path d="M2 7v10h20V7H2zm18 8H4V9h16v6zM6 11h2v2H6zm3 0h2v2H9zm3 0h2v2h-2zm3 0h2v2h-2z"/></svg>',
+    zram: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px"><path d="M8 19h3v3h2v-3h3l-4-4-4 4zm8-15h-3V1h-2v3H8l4 4 4-4zM4 9v2h16V9H4zm0 3h16v2H4v-2z"/></svg>',
     disk: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px"><path d="M20 6H12L10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>'
 };
 
 /**
- * Fetch system info (hostname, uptime, RAM, disk, CPU, temperature) and render header bar.
+ * Fetch system info (hostname, uptime, RAM, ZRAM, disk, CPU, temperature) and render header bar.
  */
 function fetchSystemInfo() {
     fetch("/api/system/info")
@@ -34,6 +35,26 @@ function fetchSystemInfo() {
             if (data.memory && data.memory.total_kb > 0) {
                 var used = data.memory.total_kb - data.memory.available_kb;
                 memPct = Math.round((used / data.memory.total_kb) * 100);
+            }
+
+            // ZRAM swap (sys-tune): shown only when /dev/zram0 is an active swap.
+            // Percent = swap used / zram disksize (same thresholds as RAM).
+            var zramHtml = '';
+            var z = data.zram;
+            if (z && z.size_kb > 0) {
+                var zramPct = Math.round((z.used_kb / z.size_kb) * 100);
+                var zramClass = zramPct > 90 ? " ew-sysinfo__bar-fill--crit" : zramPct > 75 ? " ew-sysinfo__bar-fill--warn" : "";
+                var zramRatio = z.compr_kb > 0 ? (z.orig_kb / z.compr_kb).toFixed(1) : '-';
+                zramHtml =
+                    '<span class="ew-sysinfo__item" data-tooltip="' +
+                        'Swap used: ' + Math.round(z.used_kb / 1024) + ' MB / ' + Math.round(z.size_kb / 1024) + ' MB\n' +
+                        'RAM used by zram: ' + Math.round(z.mem_used_kb / 1024) + ' MB (compressed)\n' +
+                        'Ratio: ' + zramRatio + ', algorithm: ' + EW.escapeHtml(z.algo || '?') + '" data-tooltip-pos="below">' +
+                        '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.zram + '</span>' +
+                        '<span class="ew-sysinfo__label">ZRAM</span>' +
+                        '<span class="ew-sysinfo__value">' + zramPct + '%</span>' +
+                        '<span class="ew-sysinfo__bar"><span class="ew-sysinfo__bar-fill' + zramClass + '" style="width:' + zramPct + '%"></span></span>' +
+                    '</span>';
             }
 
             var diskPct = 0;
@@ -101,6 +122,7 @@ function fetchSystemInfo() {
                     '<span class="ew-sysinfo__value">' + memPct + '%</span>' +
                     '<span class="ew-sysinfo__bar"><span class="ew-sysinfo__bar-fill' + memClass + '" style="width:' + memPct + '%"></span></span>' +
                 '</span>' +
+                zramHtml +
                 '<span class="ew-sysinfo__item">' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.disk + '</span>' +
                     '<span class="ew-sysinfo__label">/opt</span>' +

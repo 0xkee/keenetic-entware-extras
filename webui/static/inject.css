@@ -345,3 +345,31 @@
     opacity: 0.85;
     box-shadow: var(--box-shadow-3, 0 8px 16px rgba(0,0,0,.3));
 }
+
+/* ── Sidebar — Entware Extras group ──────────────────────────────── */
+/* Collapsed/expanded look comes from stock menu classes mirrored by
+ * syncMenuSection(). Below: our group opened while the stock menu is
+ * collapsed — same as stock .menu--expanded / .menu__container--expanded,
+ * without touching classes owned by Angular. */
+/* Dimmed backdrop as stock .layout__overlay; also catches clicks over our iframe */
+ndw-menu.ew-group-open::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background-color: #00000040;
+}
+ndw-menu.ew-group-open .menu { width: 100%; height: calc(100% - 64px); }
+ndw-menu.ew-group-open .menu__container { max-width: 264px; }
+ndw-menu.ew-group-open .menu__group--collapsed { border-top-width: 0; }
+ndw-menu.ew-group-open .menu-subtitle__icon { width: 20px; height: 20px; }
+ndw-menu.ew-group-open .menu-subtitle__label--hidden { opacity: 1; }
+ndw-menu.ew-group-open .menu-toggle { border-right: 1px solid var(--menu-border); }
+ndw-menu.ew-group-open .menu-toggle__icon { margin: 0 12px 0 24px; }
+ndw-menu.ew-group-open .menu-toggle__text--hidden { display: block; opacity: 1; }
+
+/* Custom page shown: stock page is still "active" for Angular — mute it */
+ndw-menu.ew-page-active .menu__group:not(.entware-menu-section) .menu-subtitle--active,
+ndw-menu.ew-page-active .menu__group:not(.entware-menu-section) .page-link__link--active {
+    background-color: transparent;
+}

@@ -26,6 +26,9 @@ _CONFIG_DIR="$PROJECT_DIR/webui/config"
 # shellcheck source=/dev/null
 . "$_CONFIG_DIR/defaults.conf"
 [ -f "$_CONFIG_DIR/config.conf" ] && . "$_CONFIG_DIR/config.conf"
+# Shared lib: fw_version() (local log() below overrides lib's log)
+# shellcheck source=/dev/null
+. "$PROJECT_DIR/lib/common.sh"
 
 HTDOCS="/usr/share/htdocs_"
 CACHE="$PROJECT_DIR/webui/htdocs-cache"
@@ -66,8 +69,14 @@ done
 
 log "Firmware: JS=main-${JS_HASH}.js CSS=styles-${CSS_HASH}.css"
 
+# Poll interval: config in seconds, JS timers in ms. Invalid value → default.
+case "${DASH_POLL_INTERVAL_SEC:-}" in
+    ''|0*|*[!0-9]*) DASH_POLL_INTERVAL_SEC=30 ;;
+esac
+_POLL_MS=$((DASH_POLL_INTERVAL_SEC * 1000))
+
 # -- Patch index.html (version-agnostic: </body> and </head> stable) ---
-sed -i "s|</body>|<script>window.__ewConfig={injectSidebar:${INJECT_SIDEBAR:-0},pollInterval:${DASH_POLL_INTERVAL:-30000}}</script><script src=\"/custom/shared.js\"></script><script src=\"/custom/detail-render.js\"></script><script src=\"/custom/inject-dashboard.js\"></script><script src=\"/custom/inject.js\"></script></body>|" "$CACHE/index.html"
+sed -i "s|</body>|<script>window.__ewConfig={injectSidebar:${INJECT_SIDEBAR:-0},pollInterval:${_POLL_MS}}</script><script src=\"/custom/shared.js\"></script><script src=\"/custom/detail-render.js\"></script><script src=\"/custom/inject-dashboard.js\"></script><script src=\"/custom/inject.js\"></script></body>|" "$CACHE/index.html"
 sed -i 's|</head>|<link rel="stylesheet" href="/custom/inject.css"></head>|' "$CACHE/index.html"
 
 if ! grep -q 'inject.js' "$CACHE/index.html"; then
@@ -92,11 +101,8 @@ elif grep -qF 'set order(e){this.elementsOrder=e}' "$BUNDLE"; then
     DETECTED_FAMILY="setter"
 fi
 
-# Detect firmware version for diagnostics (state file, logs)
-FW_TITLE=""
-if command -v ndmc >/dev/null 2>&1; then
-    FW_TITLE=$(ndmc -c "show version" 2>/dev/null | awk '/title:/ { print $2; exit }')
-fi
+# Detect firmware version for diagnostics (state file, logs); cached per boot
+FW_TITLE=$(fw_version)
 
 # Combined sed + verify helper (called by family patches).
 # Usage: patch_sed <label> <expected_fixed_string> <sed_expression> <file>

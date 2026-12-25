@@ -10,6 +10,27 @@ INSTALL_DIR="/opt/keenetic-entware-extras/webui"
 _CONFIG_DIR="$INSTALL_DIR/config"
 # shellcheck source=/dev/null
 . /opt/keenetic-entware-extras/lib/common.sh
+
+# Migrate config.conf from <0.42.0: DASH_POLL_INTERVAL (ms) → DASH_POLL_INTERVAL_SEC.
+# The new key name makes it idempotent (no guessing units by magnitude).
+# Runs on every init call, incl. postinst restart with ENABLED="no".
+migrate_poll_interval() {
+    _cf="$_CONFIG_DIR/config.conf"
+    grep -q '^[[:space:]]*DASH_POLL_INTERVAL=' "$_cf" 2>/dev/null || return 0
+    _ms=$(sed -n "s/^[[:space:]]*DASH_POLL_INTERVAL=[\"']\{0,1\}\([0-9]*\).*/\1/p" "$_cf" | tail -n 1)
+    case "$_ms" in
+        ''|0*) _sec="" ;;  # invalid → drop the line, default applies
+        *)     _sec=$((_ms / 1000)); [ "$_sec" -ge 1 ] || _sec=1 ;;
+    esac
+    # New key already set → it wins
+    grep -q '^[[:space:]]*DASH_POLL_INTERVAL_SEC=' "$_cf" && _sec=""
+    if sed -i '/^[[:space:]]*DASH_POLL_INTERVAL=/d' "$_cf"; then
+        [ -z "$_sec" ] || printf '\nDASH_POLL_INTERVAL_SEC=%s\n' "$_sec" >> "$_cf"
+        echo " Config migrated: DASH_POLL_INTERVAL=${_ms} (ms) -> DASH_POLL_INTERVAL_SEC=${_sec:-unchanged}"
+    fi
+}
+migrate_poll_interval
+
 . "$_CONFIG_DIR/defaults.conf"
 [ -f "$_CONFIG_DIR/config.conf" ] && . "$_CONFIG_DIR/config.conf"
 
@@ -18,6 +39,23 @@ CONF="$_CONFIG_DIR/nginx.conf"
 NGINX="/opt/sbin/nginx"
 PATCH="$INSTALL_DIR/scripts/patch-stock-ui.sh"
 PATH="/opt/sbin:/opt/bin:/sbin:/bin:/usr/sbin:/usr/bin"
+
+# nginx worker count: NGINX_WORKERS override, else auto-tune by RAM.
+# Low-RAM (<256 MB, e.g. KN-2310 124 MB): 2 workers — saves ~5 MB vs 4 and
+# limits concurrent io.popen status.sh spikes, while one slow script does not
+# block all :8080 requests (as with 1 worker).
+# Passed via -g; master re-applies -g params on reload (-s reload needs none).
+nginx_workers() {
+    case "${NGINX_WORKERS:-}" in
+        auto|[1-9]|1[0-6]) echo "$NGINX_WORKERS"; return 0 ;;
+    esac
+    # empty or invalid (hand-edited config.conf) → auto by RAM
+    if [ "$(mem_total_mb)" -gt 0 ] && [ "$(mem_total_mb)" -lt 256 ]; then
+        echo 2
+    else
+        echo auto
+    fi
+}
 
 is_running() {
     [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
@@ -62,9 +100,17 @@ start() {
     kill_port_holders
     # Patch stock UI into tmpfs
     "$PATCH"
-    $NGINX -c "$CONF" 2>&1
+    # nginx.conf is a conffile: a user-modified copy from <0.40.0 may still
+    # set worker_processes — passing -g too would fail ("duplicate").
+    if grep -qE '^[[:space:]]*worker_processes[[:space:]]' "$CONF"; then
+        _WORKERS="from nginx.conf"
+        $NGINX -c "$CONF" 2>&1
+    else
+        _WORKERS="$(nginx_workers)"
+        $NGINX -c "$CONF" -g "worker_processes $_WORKERS;" 2>&1
+    fi
     if is_running; then
-        echo "done. PID=$(cat "$PIDFILE")"
+        echo "done. PID=$(cat "$PIDFILE"), workers=$_WORKERS"
     else
         echo "failed."
         return 1

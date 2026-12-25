@@ -260,6 +260,32 @@ function M.info()
         mem_available = tonumber(meminfo:match("MemAvailable:%s+(%d+)")) or 0
     end
 
+    -- zram swap (sys-tune). Active = /dev/zram0 listed in /proc/swaps
+    -- (same rule as sys-tune/scripts/status.sh). JSON null when inactive.
+    local zram_json = "null"
+    local swaps = read_file("/proc/swaps")
+    local z_size, z_used
+    if swaps then
+        z_size, z_used = swaps:match("\n/dev/zram0%s+%S+%s+(%d+)%s+(%d+)")
+    end
+    if z_size then
+        -- mm_stat: orig_data_size compr_data_size mem_used_total ... (bytes)
+        local z_orig, z_compr, z_mem = 0, 0, 0
+        local mm = read_file("/sys/block/zram0/mm_stat")
+        if mm then
+            local o, c, m = mm:match("(%d+)%s+(%d+)%s+(%d+)")
+            if o then
+                z_orig = math.floor(tonumber(o) / 1024)
+                z_compr = math.floor(tonumber(c) / 1024)
+                z_mem = math.floor(tonumber(m) / 1024)
+            end
+        end
+        local algo = (read_file("/sys/block/zram0/comp_algorithm") or ""):match("%[([^%]]+)%]") or ""
+        zram_json = '{"size_kb":' .. z_size .. ',"used_kb":' .. z_used
+            .. ',"orig_kb":' .. z_orig .. ',"compr_kb":' .. z_compr
+            .. ',"mem_used_kb":' .. z_mem .. ',"algo":"' .. json_escape(algo) .. '"}'
+    end
+
     -- disk usage for /opt
     local disk_total = 0
     local disk_used = 0
@@ -351,6 +377,7 @@ function M.info()
         .. ',"cores":' .. cpu_cores .. ',"cpu_pct":' .. cpu_pct .. '},'
         .. '"cpu_temp":' .. cpu_temp_json .. ',"cpu_temp_limits":' .. _thermal_limits_json .. ','
         .. '"memory":{"total_kb":' .. mem_total .. ',"available_kb":' .. mem_available .. '},'
+        .. '"zram":' .. zram_json .. ','
         .. '"disk_opt":{"total_kb":' .. disk_total .. ',"used_kb":' .. disk_used .. ',"free_kb":' .. disk_free .. '}'
         .. '}'
 end

@@ -22,6 +22,13 @@ local json_routes = {
     ["/api/smartdns/status"]          = base .. "/smartdns-geo-conf/scripts/status.sh --json 2>&1",
     ["/api/smartdns-redirect/status"] = base .. "/smartdns-redirect/scripts/status.sh --json 2>&1",
     ["/api/webui/status"]             = base .. "/webui/scripts/status.sh --json 2>&1",
+    ["/api/sys-tune/status"]          = base .. "/sys-tune/scripts/status.sh --json 2>&1",
+}
+
+-- Optional packages: status script absent → neutral "not installed" (grey
+-- Stopped) instead of a shell error in the card.
+local optional_status = {
+    ["/api/sys-tune/status"] = base .. "/sys-tune/scripts/status.sh",
 }
 
 -- Text routes (legacy, no --json support yet)
@@ -38,6 +45,8 @@ local action_routes = {
     ["/api/smartdns/stop"]             = base .. "/smartdns-geo-conf/scripts/toggle.sh disable 2>&1",
     ["/api/smartdns-redirect/start"]   = base .. "/smartdns-redirect/init.d/S39smartdns-redirect enable 2>&1",
     ["/api/smartdns-redirect/stop"]    = base .. "/smartdns-redirect/init.d/S39smartdns-redirect disable 2>&1",
+    ["/api/sys-tune/start"]            = base .. "/sys-tune/init.d/S01sys-tune enable 2>&1",
+    ["/api/sys-tune/stop"]             = base .. "/sys-tune/init.d/S01sys-tune disable 2>&1",
     -- Update (geo-split only, runs in background)
     -- Wrap in subshell (...&) so run_cmd's appended '; echo "::EXIT:$?"'
     -- does not produce "&;" which is a syntax error in BusyBox ash.
@@ -93,6 +102,7 @@ if uri == "/api/webui/flush-cache" then
     local status_keys = {
         "/api/geo-split/status", "/api/smartdns/status",
         "/api/smartdns-redirect/status", "/api/webui/status",
+        "/api/sys-tune/status",
     }
     for _, key in ipairs(status_keys) do
         cache:delete(key)
@@ -147,7 +157,13 @@ end
 -- JSON passthrough: script outputs valid JSON directly (with cache)
 local json_cmd = json_routes[uri]
 if json_cmd then
-    local output = cached_run(uri, json_cmd)
+    local probe = optional_status[uri]
+    if probe and not utils.read_file(probe) then
+        ngx.say('{"enabled":false,"running":false,"ok":true,"details":{"installed":"no (opkg install sys-tune)"},"checks":{}}')
+        return
+    end
+    -- ?fresh=1 (UI fast-pollers): accept cache only if younger than 3 s
+    local output = cached_run(uri, json_cmd, ngx.var.arg_fresh == "1" and 3 or nil)
     -- Inject lua_shared_dict usage into webui cache field (shell can't access nginx internals)
     if uri == "/api/webui/status" then
         local used_kb = math.floor((cache:capacity() - cache:free_space()) / 1024 + 0.5)

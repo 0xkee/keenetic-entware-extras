@@ -89,7 +89,7 @@ var ticker = EW.createTicker(function(id, currentSeconds, extra) {
 
 /** Fast poller for geo-split during background updates. */
 var geoPoller = EW.createPoller(
-    function() { fetchStatus("/api/geo-split/status", "geo-split", true); },
+    function() { fetchStatus("/api/geo-split/status?fresh=1", "geo-split", true); },
     GEO_FAST_POLL,
     function() {
         document.querySelectorAll('.ew-update-btn--spinning').forEach(function(btn) {
@@ -159,8 +159,15 @@ function switchTab(tabId) {
     // Update URL hash — pushState for browser back/forward support
     var newHash = (tabId === "all") ? "" : "#" + tabId;
     if (window.location.hash !== newHash) {
-        if (_skipHashPush) {
+        // Embedded in stock UI: history belongs to the parent window (inject.js)
+        var host = null;
+        try {
+            if (window.parent !== window && window.parent.EW) host = window.parent.EW.onEmbeddedTab;
+        } catch (_) { /* cross-origin parent */ }
+
+        if (_skipHashPush || host) {
             history.replaceState(null, "", newHash || window.location.pathname);
+            if (host && !_skipHashPush) host(tabId);
         } else {
             history.pushState(null, "", newHash || window.location.pathname);
         }
@@ -545,7 +552,7 @@ var togglePoller = EW.createTogglePoller({ interval: 1000 });
  */
 function startTogglePoller(serviceId) {
     togglePoller.start(serviceId, function(svc, done) {
-        fetchStatus(svc.api, serviceId, true);
+        fetchStatus(svc.api + "?fresh=1", serviceId, true);
     });
 }
 

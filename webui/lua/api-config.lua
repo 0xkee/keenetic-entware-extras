@@ -42,7 +42,13 @@ local config_registry = {
         defaults = base .. "/webui/config/defaults.conf",
         config   = base .. "/webui/config/config.conf",
         restart  = "exec 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- 10>&- 11>&- 12>&- 13>&- 14>&- 15>&-; " .. base .. "/webui/init.d/S80nginx-webui restart >/dev/null 2>&1",
-        keys     = { "LISTEN_PORT", "INJECT_SIDEBAR", "DASH_POLL_INTERVAL" }
+        keys     = { "LISTEN_PORT", "INJECT_SIDEBAR", "DASH_POLL_INTERVAL_SEC", "NGINX_WORKERS" }
+    },
+    ["sys-tune"] = {
+        defaults = base .. "/sys-tune/config/defaults.conf",
+        config   = base .. "/sys-tune/config/config.conf",
+        restart  = base .. "/sys-tune/init.d/S01sys-tune restart 2>&1",
+        keys     = { "ZRAM_SIZE", "ZRAM_ALGO" }
     }
 }
 
@@ -135,11 +141,31 @@ function M.write(svc_id, body)
         end
     end
 
-    -- Validate DASH_POLL_INTERVAL (min 1000ms)
-    if values.DASH_POLL_INTERVAL then
-        local ms = tonumber(values.DASH_POLL_INTERVAL)
-        if not ms or ms < 1000 then
-            return '{"ok":false,"error":"invalid DASH_POLL_INTERVAL (min 1000ms)"}'
+    -- Validate DASH_POLL_INTERVAL_SEC (integer seconds, 1-86400)
+    if values.DASH_POLL_INTERVAL_SEC then
+        local sec = tonumber(values.DASH_POLL_INTERVAL_SEC)
+        if not values.DASH_POLL_INTERVAL_SEC:match("^[1-9]%d*$") or sec > 86400 then
+            return '{"ok":false,"error":"invalid DASH_POLL_INTERVAL_SEC (must be 1-86400 seconds)"}'
+        end
+    end
+
+    -- Validate ZRAM_SIZE ("" = auto by RAM, 0 = off, MB) and ZRAM_ALGO
+    if values.ZRAM_SIZE and values.ZRAM_SIZE ~= "" then
+        local n = tonumber(values.ZRAM_SIZE)
+        if not values.ZRAM_SIZE:match("^%d+$") or n > 1024 then
+            return '{"ok":false,"error":"invalid ZRAM_SIZE (empty = auto, 0 = off, MB up to 1024)"}'
+        end
+    end
+    if values.ZRAM_ALGO and not ({ lzo = true, ["lzo-rle"] = true, lz4 = true, deflate = true, zstd = true })[values.ZRAM_ALGO] then
+        return '{"ok":false,"error":"invalid ZRAM_ALGO (lzo, deflate, zstd)"}'
+    end
+
+    -- Validate NGINX_WORKERS ("" = auto by RAM, "auto" = CPU cores, or 1-16).
+    -- Passed to nginx via -g by S80nginx-webui — invalid value = webui won't start.
+    if values.NGINX_WORKERS and values.NGINX_WORKERS ~= "" and values.NGINX_WORKERS ~= "auto" then
+        local n = tonumber(values.NGINX_WORKERS)
+        if not n or n < 1 or n > 16 or n ~= math.floor(n) or not values.NGINX_WORKERS:match("^%d+$") then
+            return '{"ok":false,"error":"invalid NGINX_WORKERS (empty, auto or 1-16)"}'
         end
     end
 

@@ -13,7 +13,7 @@
     var DETAILS_SKIP_KEYS = { uptime: 1, version: 1, pid: 1, background: 1 };
 
     /** Expected detail cell counts per service (skeleton placeholder sizing). */
-    var DASH_SKELETON_COUNTS = { 'geo-split': 16, 'smartdns': 10, 'smartdns-redirect': 8, 'webui': 9 };
+    var DASH_SKELETON_COUNTS = { 'geo-split': 16, 'smartdns': 10, 'smartdns-redirect': 8, 'webui': 9, 'sys-tune': 7 };
 
     /** Fast polling interval after toggle / background update (ms). */
     var TOGGLE_FAST_POLL = 1000;
@@ -345,10 +345,11 @@
      * Used by fast polling (geo-split background updates, toggle polling).
      * @param {string} serviceId - SERVICE_APIS entry id
      */
-    function fetchSingleServiceStatus(serviceId) {
+    function fetchSingleServiceStatus(serviceId, fresh) {
         var svc = EW.getService(serviceId);
         if (!svc) return;
-        fetch(svc.api, { cache: 'no-store' })
+        // fresh: fast-poll (?fresh=1) — server cache accepted only if <3 s old
+        fetch(svc.api + (fresh ? '?fresh=1' : ''), { cache: 'no-store' })
             .then(function(r) { return r.json(); })
             .then(function(data) { applyServiceData(svc, data); })
             .catch(function() {});
@@ -394,7 +395,7 @@
      */
     function startTogglePoller(serviceId, targetRunning) {
         _togglePoller.start(serviceId, function(svc, done) {
-            fetch(svc.api, { cache: 'no-store' })
+            fetch(svc.api + '?fresh=1', { cache: 'no-store' })
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     applyServiceData(svc, data);

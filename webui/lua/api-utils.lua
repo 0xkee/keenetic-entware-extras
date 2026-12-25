@@ -15,10 +15,29 @@ M.shell_env = "export PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin;"
 local cache = ngx.shared.status_cache
 M.cache = cache
 M.CACHE_TTL = 5       -- default fresh cache lifetime (seconds)
-M.STALE_TTL = 30      -- stale fallback while script is running (seconds)
-M.LOCK_TTL = 45       -- max time to hold execution lock (seconds)
+M.STALE_TTL = 300     -- stale fallback while script is running (must exceed any TTL)
+M.LOCK_TTL = 60       -- max time to hold execution lock (seconds)
 M.STATIC_TTL = 3600   -- static data cache (zones, unions) — 1 hour
 M.IFACE_TTL = 60      -- interfaces list — changes rarely (tunnel toggle)
+
+--- Dashboard poll interval (seconds) from webui config (DASH_POLL_INTERVAL_SEC).
+-- Read once per worker (config save restarts nginx-webui).
+-- @return number — seconds, 0 if unknown
+local function read_poll_interval()
+    local val
+    for _, f in ipairs({ M.base .. "/webui/config/defaults.conf", M.base .. "/webui/config/config.conf" }) do
+        local h = io.open(f, "r")
+        if h then
+            for line in h:lines() do
+                local v = line:match('^%s*DASH_POLL_INTERVAL_SEC%s*=%s*"?(%d+)"?')
+                if v then val = v end
+            end
+            h:close()
+        end
+    end
+    return tonumber(val) or 0
+end
+M.POLL_INTERVAL = read_poll_interval()
 
 -- Per-endpoint TTL overrides: heavy scripts get longer cache to reduce CPU.
 -- POST actions (start/stop/config) invalidate cache instantly regardless of TTL.
@@ -28,7 +47,19 @@ M.ENDPOINT_TTLS = {
     ["/api/smartdns/status"]          = 15,  -- collect_dns_tests_json = N×dig +time=3
     ["/api/smartdns-redirect/status"] = 5,   -- iptables -C (fast)
     ["/api/webui/status"]             = 5,   -- netstat + pidof (fast)
+    ["/api/sys-tune/status"]          = 5,   -- /proc + /sys reads (fast)
 }
+
+--- Effective cache TTL for a status endpoint: never below dashboard poll
+-- interval — a shorter TTL makes every poll a cache miss (profiled on KN-2310:
+-- worker busy 82% running status scripts). UI fast-pollers use ?fresh=1.
+-- @param key string — cache key (URI)
+-- @return number — seconds
+function M.status_ttl(key)
+    local ttl = M.ENDPOINT_TTLS[key] or M.CACHE_TTL
+    if M.POLL_INTERVAL > ttl then ttl = M.POLL_INTERVAL end
+    return ttl
+end
 
 --- Read entire file contents or return nil.
 -- @param path string — absolute file path
@@ -70,12 +101,18 @@ end
 --- Fetch cached response or run command with deduplication.
 -- @param key string — cache key (URI)
 -- @param cmd string — shell command to execute on cache miss
+-- @param max_age number|nil — accept cached result only if younger (seconds).
+--   Used by UI fast-pollers (?fresh=1: toggle settle, background update
+--   progress) — still deduplicated, but not held for the full status TTL.
 -- @return string — JSON output
-function M.cached_run(key, cmd)
+function M.cached_run(key, cmd, max_age)
     -- Fast path: fresh cache hit
     local cached = cache:get(key)
     if cached then
-        return cached
+        local ts = max_age and tonumber(cache:get(key .. "::ts"))
+        if not max_age or (ts and ngx.now() - ts < max_age) then
+            return cached
+        end
     end
 
     -- Try to acquire execution lock (atomic set-if-not-exists)
@@ -98,8 +135,10 @@ function M.cached_run(key, cmd)
 
     -- Validate JSON (object or array) and cache with per-endpoint TTL
     if output:sub(1, 1) == "{" or output:sub(1, 1) == "[" then
-        local ttl = M.ENDPOINT_TTLS[key] or M.CACHE_TTL
+        local ttl = M.status_ttl(key)
+        ngx.update_time()  -- io.popen blocked the worker: refresh cached clock
         cache:set(key, output, ttl)
+        cache:set(key .. "::ts", ngx.now(), ttl)
         cache:set(key .. "::stale", output, M.STALE_TTL)
     end
 

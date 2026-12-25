@@ -117,10 +117,9 @@ check_patch_compat() {
     _ck_fw_version="${FW_VERSION:-}"
     [ -n "$_ck_patch_set" ] && _ck_patch_ok="true"
   else
-    # Fallback: get firmware version from ndmc (state file missing = not patched)
-    if command -v ndmc >/dev/null 2>&1; then
-      _ck_fw_version=$(ndmc -c "show version" 2>/dev/null | awk '/title:/ { print $2; exit }')
-    fi
+    # Fallback: firmware version (state file missing = not patched).
+    # fw_version() caches per boot — no ndmc spawn on every poll.
+    _ck_fw_version=$(fw_version)
   fi
 }
 

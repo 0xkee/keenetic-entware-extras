@@ -255,7 +255,7 @@ function saveConfig(svcId) {
                             }
                             setTimeout(function() {
                                 closeConfigModal();
-                                fetchStatus('/api/' + svcId + '/status', svcId, true);
+                                fetchStatus('/api/' + svcId + '/status?fresh=1', svcId, true);
                             }, 800);
                         })
                         .catch(function() { /* still restarting, keep polling */ });
@@ -268,7 +268,7 @@ function saveConfig(svcId) {
             }
             setTimeout(function() {
                 closeConfigModal();
-                fetchStatus('/api/' + svcId + '/status', svcId, true);
+                fetchStatus('/api/' + svcId + '/status?fresh=1', svcId, true);
             }, 1200);
         } else {
             if (statusEl) {

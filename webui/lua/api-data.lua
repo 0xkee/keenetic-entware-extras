@@ -10,12 +10,12 @@ local base = utils.base
 
 local M = {}
 
---- Build /api/system/zones response: parse lib/zone-labels.sh + lib/geo.sh.
+--- Build /api/system/zones response: parse lib/zones.txt + lib/geo.sh.
 -- Returns available zone presets (countries) and unions (multi-country groups).
 -- Shared endpoint used by both smartdns and geo-split settings.
 -- @return string — JSON
 function M.zones()
-    local labels_file = base .. "/lib/zones.sh"
+    local labels_file = base .. "/lib/zones.txt"
     local geo_lib = base .. "/lib/geo.sh"
 
     -- Parse zone labels file (format: "CC Country Name" per line, # = comment)

@@ -5,6 +5,14 @@ All notable changes to `webui` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.42.5] - 2026-12-26
+
+### Fixed
+- **Route Check / DNS Check**: closing the window during "Check All" stops the batch — requests to the router used to go on to the end of the list
+
+### Changed
+- Unused JS and CSS removed. `webui/static` is now checked by ESLint and Stylelint (`make lint-web`, CI)
+
 ## [0.42.4] - 2026-12-26
 
 ### Fixed

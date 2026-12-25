@@ -186,6 +186,7 @@ function _renderBatchTable(container, results, type) {
 
 /**
  * Run checks sequentially on a list of domains.
+ * Stops by the Stop button or when the modal is closed.
  * @param {Object} opts
  * @param {Array<string>} opts.domains - domains to check
  * @param {string} opts.type - "route" or "dns"
@@ -193,7 +194,6 @@ function _renderBatchTable(container, results, type) {
  * @param {HTMLElement} opts.progressEl - progress display element
  * @param {HTMLElement} opts.resultsEl - results container
  * @param {Function} opts.onDone - callback when finished
- * @returns {{stop: Function}} - control handle
  */
 function _runBatch(opts) {
     var domains = opts.domains;
@@ -238,6 +238,9 @@ function _runBatch(opts) {
     }
 
     function next() {
+        // Modal closed (or replaced by another one) — do not check the rest
+        if (!resultsEl.isConnected) stopped = true;
+
         if (stopped || idx >= domains.length) {
             if (progressEl) {
                 progressEl.innerHTML = stopped
@@ -279,5 +282,4 @@ function _runBatch(opts) {
     }
 
     next();
-    return { stop: function() { stopped = true; } };
 }

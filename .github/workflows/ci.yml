@@ -31,6 +31,7 @@ jobs:
             -not -path './scripts/kee-status.sh' \
             -not -path './scripts/compat-check.sh' \
             -not -path './scripts/bug-report.sh' \
+            -not -path './scripts/profile-ui.sh' \
             -not -path './geo-split-data/scripts/fetch-zones.sh' \
             -exec shellcheck -x -s sh --severity=error {} +
 
@@ -65,7 +66,7 @@ jobs:
               ./scripts/deploy.sh|./scripts/check-privacy.sh) continue ;;
               ./scripts/stock-webui-check.sh|./scripts/test-geo-zones.sh) continue ;;
               ./scripts/kee-status.sh|./scripts/compat-check.sh) continue ;;
-              ./scripts/bug-report.sh) continue ;;
+              ./scripts/bug-report.sh|./scripts/profile-ui.sh) continue ;;
               ./geo-split-data/scripts/fetch-zones.sh) continue ;;
               ./tests/*) continue ;;
             esac

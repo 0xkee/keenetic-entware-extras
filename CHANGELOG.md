@@ -5,6 +5,15 @@ All notable changes to `keenetic-entware-extras` (base package) are documented h
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.23.0] - 2026-12-26
+
+### Added
+- `scripts/install.sh`: several menu options at once, e.g. `s p 7`, done in the order entered, without duplicates. The same applies to command-line arguments. `f` with numbers force-reinstalls only those packages. `c`, `u` and `q` work only on their own
+
+### Changed
+- `scripts/install.sh`: packages that are not in the current channel are hidden in the menu unless installed, and `A` / `F` skip them
+- `scripts/install.sh`: an invalid answer shows the menu again instead of exiting
+
 ## [0.22.1] - 2026-12-26
 
 ### Fixed

@@ -163,7 +163,9 @@ Entware's own packages (busybox, curl, nginx, …) are upgraded separately: choo
 curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --upgrade-system
 ```
 
-After that the installer restarts webui and SmartDNS if they were affected, and keeps the stock Entware nginx disabled. The `--upgrade-system` flag does not ask for confirmation.
+Several menu options can be combined, e.g. `s p 7`: system packages, then ours, then package 7. They run in the order entered.
+
+After a system upgrade the installer restarts webui and SmartDNS if they were affected, and keeps the stock Entware nginx disabled. The `--upgrade-system` flag does not ask for confirmation.
 
 Or upgrade everything manually via opkg:
 

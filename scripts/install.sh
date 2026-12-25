@@ -19,7 +19,6 @@ AGGR6_FEED_NAME="aggr6"
 CHANNEL=""
 FORCE=false
 UNINSTALL=false
-UPGRADE_SYSTEM=false
 
 # ── Output helpers ───────────────────────────────────────────────
 die()  { echo "❌ $*" >&2; exit 1; }
@@ -515,16 +514,6 @@ install_pkg() {
     fi
 }
 
-install_packages() {
-    echo ""
-    $FORCE && echo "🔄 FORCE — reinstalling all packages from feed" && echo ""
-    info "Installing packages..."
-    echo ""
-    for pkg in $1; do
-        install_pkg "$pkg" || true
-    done
-}
-
 # ── Entware system packages ──────────────────────────────────────
 # opkg waits for minutes on an unreachable host, so check it first
 entware_reachable() {
@@ -635,6 +624,34 @@ upgrade_system() {
     info "Other running services use the old versions until restarted — reboot the router when convenient"
 }
 
+# Do the selected items one by one, in the given order: package names
+# and "@system" (Entware system packages)
+run_selection() {
+    local item titled=false
+    for item in $1; do
+        if [ "$item" = "@system" ]; then
+            titled=false
+            if ! upgrade_system; then
+                FAILED=$((FAILED + 1))
+                [ "$1" != "@system" ] || exit 1
+            fi
+            cache_version_info
+            continue
+        fi
+        if ! $titled; then
+            echo ""
+            if $FORCE; then
+                info "Reinstalling packages (forced)..."
+            else
+                info "Installing packages..."
+            fi
+            echo ""
+            titled=true
+        fi
+        install_pkg "$item" || true
+    done
+}
+
 # ── Package removal ──────────────────────────────────────────────
 # Removal order: reverse of catalog (webui first, base last)
 # geo-split-data is added explicitly since it's not in the menu catalog
@@ -723,8 +740,8 @@ show_menu() {
             icon="✅"
             ver_text="${inst_ver}"
         elif pkg_not_in_channel "$name"; then
-            icon="· "
-            ver_text="not in ${CHANNEL}"
+            i=$((i + 1))
+            continue  # nothing to offer; the other numbers stay the same
         else
             icon="· "
             ver_text="${feed_ver} new"
@@ -790,7 +807,7 @@ show_menu() {
 
 read_choice() {
     # Prompt goes to stderr so it is not captured by $()
-    printf "  Choose packages (e.g. 1 3 5, a=all, p=upgrade, s=system, f=force, u=uninstall, q=quit): " >&2
+    printf "  Choose one or more, done in the order entered (e.g. s p 7), q=quit: " >&2
     if [ -t 0 ]; then
         read -r choice
     else
@@ -799,39 +816,59 @@ read_choice() {
     echo "$choice"
 }
 
+# Packages of the catalog that can be installed or are installed
+available_pkgs() {
+    for pkg in $ALL_PKGS; do
+        if ! pkg_not_in_channel "$pkg" || pkg_installed_ver "$pkg" | grep -q .; then
+            printf "%s " "$pkg"
+        fi
+    done
+}
+
+# Parse a menu answer or command-line packages, in any combination.
+# Sets: SEL_ITEMS  — packages and "@system" (Entware system packages),
+#                    in the order entered, without duplicates
+#       SEL_ACTION — c, u or q: works only on its own
+#       FORCE      — true with f (alone: all packages)
 parse_choice() {
-    choice="$1"
-    case "$choice" in
-        [Aa]|[Aa][Ll][Ll]|--all)
-            echo "$ALL_PKGS"
-            ;;
-        [Qq]|"")
-            echo ""
-            ;;
-        *)
-            pkgs=""
-            for token in $choice; do
-                # Validate token is a number before looking up
-                case "$token" in
-                    [1-9]|[1-9][0-9])
-                        p=$(pkg_name "$token")
-                        if [ -n "$p" ]; then
-                            pkgs="$pkgs $p"
-                        else
-                            warn "Unknown package number: $token (skipping)"
-                        fi
-                        ;;
-                    *)
-                        case " $KEE_ALL_PKGS " in
-                            *" $token "*) pkgs="$pkgs $token" ;;
-                            *) warn "Unknown option: $token (skipping)" ;;
-                        esac
-                        ;;
+    local token add item all_forced=false
+    SEL_ITEMS="" SEL_ACTION=""
+    for token in $(echo "$1" | tr ',' ' '); do
+        add=""
+        case "$token" in
+            [Aa]|[Aa][Ll][Ll]|--all) add=$(available_pkgs) ;;
+            [Pp])
+                add=$(upgradable_pkgs)
+                [ -n "$add" ] || info "Our packages are up to date"
+                ;;
+            [Ss]) add="@system" ;;
+            [Ff]) FORCE=true; all_forced=true ;;
+            [Cc]) SEL_ACTION="${SEL_ACTION}c" ;;
+            [Uu]) SEL_ACTION="${SEL_ACTION}u" ;;
+            [Qq]) SEL_ACTION="${SEL_ACTION}q" ;;
+            [1-9]|[1-9][0-9])
+                add=$(pkg_name "$token")
+                [ -n "$add" ] || warn "Unknown package number: $token (skipping)"
+                ;;
+            *)
+                case " $KEE_ALL_PKGS " in
+                    *" $token "*) add="$token" ;;
+                    *) warn "Unknown option: $token (skipping)" ;;
                 esac
-            done
-            echo "$pkgs"
-            ;;
-    esac
+                ;;
+        esac
+        for item in $add; do
+            case " $SEL_ITEMS " in
+                *" $item "*) ;;
+                *) SEL_ITEMS="${SEL_ITEMS:+$SEL_ITEMS }$item" ;;
+            esac
+        done
+    done
+    if $all_forced; then
+        case "$SEL_ITEMS" in
+            ""|@system) SEL_ITEMS="${SEL_ITEMS:+$SEL_ITEMS }$(available_pkgs)" ;;
+        esac
+    fi
 }
 
 # ── Summary ──────────────────────────────────────────────────────
@@ -862,7 +899,7 @@ main() {
             --stable)    CHANNEL="stable" ;;
             --dev)       CHANNEL="dev" ;;
             --uninstall) UNINSTALL=true ;;
-            --upgrade-system) UPGRADE_SYSTEM=true ;;
+            --upgrade-system) remaining="${remaining:+$remaining }s" ;;
             *)           remaining="${remaining:+$remaining }$arg" ;;
         esac
     done
@@ -884,24 +921,15 @@ main() {
     update_index
     cache_version_info
 
-    # Non-interactive: system packages first, then the requested ones
-    if $UPGRADE_SYSTEM; then
-        upgrade_system || exit 1
-        if [ -z "$remaining" ]; then
-            show_summary
-            exit 0
-        fi
-        cache_version_info
-    fi
-
     # Non-interactive: packages passed as arguments
     if [ -n "$remaining" ]; then
-        pkgs=$(parse_choice "$remaining")
-        if [ -z "$pkgs" ]; then
+        parse_choice "$remaining"
+        [ -z "$SEL_ACTION" ] || die "c, u and q work only in the menu"
+        if [ -z "$SEL_ITEMS" ]; then
             info "Nothing to install"
             exit 0
         fi
-        install_packages "$pkgs"
+        run_selection "$SEL_ITEMS"
         show_summary
         exit 0
     fi
@@ -914,46 +942,47 @@ main() {
     Or:   curl ... | sh -s -- 1 3 5"
     fi
 
-    # Interactive: show menu and prompt (loop for channel change)
+    # Interactive: show menu and prompt until something is done
+    cli_force=$FORCE
     while true; do
         show_menu
         choice=$(read_choice)
 
-        # Handle menu actions in parent shell
-        case "$choice" in
-            [Cc]) prompt_channel; cache_version_info; continue ;;
-            [Ff]) FORCE=true; choice="A" ;;
-            [Pp])
-                pkgs=$(upgradable_pkgs)
-                if [ -z "$(echo "$pkgs" | tr -d ' ')" ]; then
-                    info "All packages are up to date"
+        FORCE=$cli_force
+        parse_choice "$choice"
+
+        case "$SEL_ACTION" in
+            "") ;;
+            c|u|q)
+                if [ -n "$SEL_ITEMS" ]; then
+                    warn "c, u and q cannot be combined with other options"
                     continue
                 fi
-                install_packages "$pkgs"
-                show_summary
-                break
+                case "$SEL_ACTION" in
+                    c) prompt_channel; cache_version_info; continue ;;
+                    u) do_uninstall; exit 0 ;;
+                    q) echo "  Bye!"; exit 0 ;;
+                esac
                 ;;
-            [Ss])
-                if [ -z "$(upgradable_sys_pkgs)" ]; then
-                    info "Entware system packages are up to date"
-                    continue
-                fi
-                confirm_system_upgrade || continue
-                upgrade_system || exit 1
-                show_summary
-                break
-                ;;
-            [Uu]) do_uninstall; exit 0 ;;
+            *) warn "Choose only one of c, u and q"; continue ;;
         esac
 
-        pkgs=$(parse_choice "$choice")
-
-        if [ -z "$pkgs" ]; then
+        if [ -z "$SEL_ITEMS" ]; then
+            [ -z "$choice" ] || continue  # nothing valid chosen: ask again
             info "Nothing to install. Bye!"
             exit 0
         fi
 
-        install_packages "$pkgs"
+        # Ask before anything is changed
+        case " $SEL_ITEMS " in
+            *" @system "*)
+                if [ -n "$(upgradable_sys_pkgs)" ]; then
+                    confirm_system_upgrade || continue
+                fi
+                ;;
+        esac
+
+        run_selection "$SEL_ITEMS"
         show_summary
         break
     done

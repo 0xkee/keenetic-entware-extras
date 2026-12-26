@@ -346,13 +346,14 @@ write_ahead() {
 # ── Health ───────────────────────────────────────────────────────────────────
 
 # State of everything that should be running.
-# stdout: "ok|fail <tab> name" per line; what the user turned off is skipped
+# stdout: "ok|fail <tab> name" per line; HEALTH_SKIP and what the user turned
+# off are skipped
 probe() {
   local script pkg line rc init procs proc
   for script in "$BASE"/*/scripts/status.sh; do
     [ -f "$script" ] || continue
     pkg="${script#"$BASE"/}"; pkg="${pkg%%/*}"
-    if [ "$pkg" = "entware-care" ]; then continue; fi
+    if in_list "$pkg" "entware-care $HEALTH_SKIP"; then continue; fi
     rc=0
     line="$(/opt/bin/sh "$script" 2>/dev/null)" || rc=$?
     case "$(printf '%s\n' "$line" | head -n 1)" in
@@ -367,6 +368,7 @@ probe() {
     if ! [ -x "$init" ] || ! grep -q '^ENABLED=yes' "$init" 2>/dev/null; then continue; fi
     procs="$(sed -n 's/^PROCS="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$init" | head -n 1)"
     for proc in $procs; do
+      if in_list "$proc" "$HEALTH_SKIP"; then continue; fi
       if pidof "$proc" >/dev/null 2>&1; then printf 'ok\t%s\n' "$proc"; else printf 'fail\t%s\n' "$proc"; fi
     done
   done

@@ -12,6 +12,7 @@ ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 sed -e '/^main "\$@"/d' -e "s|^SCRIPT_DIR=.*|SCRIPT_DIR='$ROOT/entware-care/scripts'|" \
+    -e "s|/opt/etc/init.d/S\*|$TMP/init.d/S*|" -e 's|/opt/bin/sh "|sh "|' \
     "$ROOT/entware-care/scripts/entware-care.sh" > "$TMP/care.sh"
 # shellcheck disable=SC1091
 . "$TMP/care.sh"
@@ -158,6 +159,24 @@ geo-split-data 2 1 keep
 net-check 2 1 keep
 webui 2 1 keep
 sys-tune 2 1 keep' "$(ahead)"
+
+# What health checks look at
+BASE="$TMP/base"
+mkdir -p "$TMP/init.d"
+for p in entware-care net-check webui; do
+  mkdir -p "$BASE/$p/scripts"; echo "echo '$p status: Fail'; exit 1" > "$BASE/$p/scripts/status.sh"
+done
+printf 'ENABLED=yes\nPROCS="no-such-1 no-such-2"\n' > "$TMP/init.d/S50x"; chmod +x "$TMP/init.d/S50x"
+# shellcheck disable=SC2329  # used by probe
+nslookup() { :; }
+probed() { probe | awk '{ printf "%s ", $2 }'; }
+assert_eq 'health: net-check is skipped by default' 'webui no-such-1 no-such-2 DNS ' "$(probed)"
+HEALTH_SKIP="net-check webui no-such-2"
+assert_eq 'health: several names are skipped' 'no-such-1 DNS ' "$(probed)"
+# shellcheck disable=SC2034  # used by probe
+HEALTH_SKIP=""
+assert_eq 'health: nothing is skipped' 'net-check webui no-such-1 no-such-2 DNS ' "$(probed)"
+unset -f nslookup
 
 printf 'one\ntwo\nthree\nmine\n' > "$TMP/c"
 printf 'zero\none\nTWO\nthree\n' > "$TMP/c-opkg"

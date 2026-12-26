@@ -134,7 +134,10 @@ and on the card:
 - programs that still use libraries replaced by an update (restart the router),
 - the daily check itself: `cron` is running and has the job.
 
-What you turned off yourself is not reported.
+What you turned off yourself is not reported. `HEALTH_SKIP` excludes more, for
+example `HEALTH_SKIP="net-check transmission-daemon"`. By default it has
+`net-check`: it tests tunnels, and a tunnel failure must not stop or roll back an
+update. If an update breaks something from this list, it is not noticed.
 
 ## New default settings
 
@@ -174,6 +177,7 @@ The update channel is not here, see [Channels](#channels).
 | `AUTO_GROUPS` | `"kee entware"` | what automatic updates install: `kee` (Keenetic Extras), `entware`, `core` (`CORE_PKGS`) |
 | `HANG_MIN` | `60` | minutes before a running update counts as hung |
 | `VERIFY_TIMEOUT` | `180` | seconds to wait for services after an update |
+| `HEALTH_SKIP` | `"net-check"` | what health checks ignore: these packages and Entware daemons (process names), separated by spaces; empty = check everything |
 
 > 📝 In `config.conf` specify only parameters that differ from `defaults.conf`. It is not touched by package updates.
 

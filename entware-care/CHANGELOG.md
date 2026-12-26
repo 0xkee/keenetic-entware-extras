@@ -14,6 +14,10 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 - Installed versions that are newer than in stable are listed in `status`. By default they stay until stable catches up
 - `entware-care downgrade`: return to the stable versions, with the same saved copies, checks and automatic rollback as an update. Packages that are not in stable, are pinned, or are needed by the remaining ones stay
 - `status.sh --json`: fields `channel` and `ahead`
+- `HEALTH_SKIP` in `config.conf`: packages and Entware daemons, separated by spaces, that health checks ignore
+
+### Changed
+- `net-check` is not a part of health checks by default: a tunnel failure stopped automatic updates and could roll back a good one
 
 ## [0.1.0] - 2026-12-26
 

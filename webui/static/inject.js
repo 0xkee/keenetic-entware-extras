@@ -20,6 +20,7 @@
         { id: 'smartdns',           label: 'SmartDNS Geo-Config', url: '/custom/#smartdns' },
         { id: 'smartdns-redirect',  label: 'DNS Redirect', url: '/custom/#smartdns-redirect' },
         { id: 'sys-tune',           label: 'System Tune',  url: '/custom/#sys-tune' },
+        { id: 'entware-care',       label: 'Entware Care', url: '/custom/#entware-care' },
         { id: 'webui',              label: 'WebUI',        url: '/custom/#webui' },
     ];
 
@@ -27,6 +28,8 @@
 
     var injected = false;
     var activeItem = null;
+    var menuCountTimer = null;
+    var MENU_COUNT_INTERVAL = 60000;
     var menuGroupOpen = false;        // Our group expanded while the stock menu itself is collapsed
     var ROUTE_POLL_INTERVAL = 2000;   // Route change detection interval (ms)
     var DRAG_SETTLE_DELAY = 300;      // Delay after drag to let CDK animation finish (ms)
@@ -406,6 +409,36 @@
         return section;
     }
 
+    /** Red counts of available updates: each service has its own, the group icon has the total. */
+    function syncCounts() {
+        var data = EW.careStatus;
+        if (!data) return;
+        CUSTOM_ITEMS.forEach(function(item) {
+            EW.setServiceCount(document.querySelector('#entware-item-' + item.id + ' .page-link__label'), data, item.id);
+            EW.setServiceCount(document.querySelector('#ew-dash-' + item.id + ' .ew-dash-title'), data, item.id);
+        });
+        // Collapsed menu shows only the group icon (inject.css)
+        EW.setServiceCount(document.querySelector('.entware-menu-section .menu-subtitle__icon'), data);
+    }
+
+    /**
+     * New entware-care status, from any source: our own poll, the dashboard
+     * card or the /custom/ page in the iframe (it calls window.parent.EW).
+     */
+    EW.onCareStatus = function(data) {
+        EW.careStatus = data;
+        syncCounts();
+    };
+
+    /** The menu is on every stock page, so this does not depend on the dashboard. */
+    function fetchMenuCount() {
+        if (document.hidden) return;
+        fetch('/api/entware-care/status?fresh=1', { cache: 'no-store' })
+            .then(function(r) { return r.json(); })
+            .then(function(d) { if (d.status !== 'pending') EW.onCareStatus(d); })
+            .catch(function() { /* keep the last count */ });
+    }
+
     // ── Sidebar collapse state ───────────────────────────────────────────────
 
     /** Set class on element only when it differs (avoids MutationObserver loops). */
@@ -753,6 +786,12 @@
         }
         container.appendChild(buildSection());
         injected = true;
+        syncCounts();
+        if (!menuCountTimer) {
+            fetchMenuCount();
+            menuCountTimer = setInterval(fetchMenuCount, MENU_COUNT_INTERVAL);
+            document.addEventListener('visibilitychange', fetchMenuCount);
+        }
         injectDashStyles();
         setupNavigation();
         syncMenuSection();

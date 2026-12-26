@@ -9,7 +9,8 @@ var SUMMARY_KEYS = {
     'smartdns':          ['dns_zone', 'active_zones', 'zone_dns_providers', 'other_dns_providers', 'custom_providers', 'servers', 'rules'],
     'smartdns-redirect': ['interfaces', 'name'],
     'webui':             ['firmware', 'patch_set'],
-    'sys-tune':          ['zram', 'zram_size_mb', 'zram_ratio', 'mem_available_mb', 'installed']
+    'sys-tune':          ['zram', 'zram_size_mb', 'zram_ratio', 'mem_available_mb', 'installed'],
+    'entware-care':      ['last_update', 'last_check', 'automatic_updates']
 };
 
 /** Get skeleton count for a service: cached from last API response, or default 9. */
@@ -169,6 +170,8 @@ function setDetails(id, data) {
             valHtml = '<a class="ew-version-badge" href="https://github.com/0xkee/keenetic-entware-extras" target="_blank" rel="noopener" data-tooltip="Open project page on GitHub">' + EW.escapeHtml(e.value) + '</a>';
         }
 
+        // Backend dates like "3 h ago (5)" stay on one line
+        if (id === 'entware-care' && !e.updateAction && e.label !== 'Version') valHtml = '<span class="ew-nowrap">' + valHtml + '</span>';
         var isNumericOnly = /^\d[\d,.]*[KMG]?[Bb]?$/.test(e.value.trim());
         var numClass = isNumericOnly ? ' ew-detail-value--numeric' : '';
         var updateBtn = EW.renderUpdateBtn(e);

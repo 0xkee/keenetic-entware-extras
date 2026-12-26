@@ -23,16 +23,19 @@ local json_routes = {
     ["/api/smartdns-redirect/status"] = base .. "/smartdns-redirect/scripts/status.sh --json 2>&1",
     ["/api/webui/status"]             = base .. "/webui/scripts/status.sh --json 2>&1",
     ["/api/sys-tune/status"]          = base .. "/sys-tune/scripts/status.sh --json 2>&1",
+    ["/api/entware-care/status"]      = base .. "/entware-care/scripts/status.sh --json 2>&1",
 }
 
 -- Optional packages: status script absent → neutral "not installed" (grey
 -- Stopped) instead of a shell error in the card.
 local optional_status = {
     ["/api/sys-tune/status"] = base .. "/sys-tune/scripts/status.sh",
+    ["/api/entware-care/status"] = base .. "/entware-care/scripts/status.sh",
 }
 
 -- Text routes (legacy, no --json support yet)
 local text_routes = {
+    ["/api/entware-care/log"] = "tail -n 300 /opt/var/log/entware-care.log 2>/dev/null || true",
 }
 
 -- Action routes: POST-only commands (start/stop/update)
@@ -47,6 +50,11 @@ local action_routes = {
     ["/api/smartdns-redirect/stop"]    = base .. "/smartdns-redirect/init.d/S39smartdns-redirect disable 2>&1",
     ["/api/sys-tune/start"]            = base .. "/sys-tune/init.d/S01sys-tune enable 2>&1",
     ["/api/sys-tune/stop"]             = base .. "/sys-tune/init.d/S01sys-tune disable 2>&1",
+    -- entware-care: start/stop = automatic updates on/off. The jobs detach
+    -- themselves: they must survive the nginx restart they cause.
+    ["/api/entware-care/start"]          = base .. "/entware-care/scripts/entware-care.sh enable 2>&1",
+    ["/api/entware-care/stop"]           = base .. "/entware-care/scripts/entware-care.sh disable 2>&1",
+    ["/api/entware-care/check"]          = base .. "/entware-care/scripts/entware-care.sh check --background 2>&1",
     -- Update (geo-split only, runs in background)
     -- Wrap in subshell (...&) so run_cmd's appended '; echo "::EXIT:$?"'
     -- does not produce "&;" which is a syntax error in BusyBox ash.
@@ -105,7 +113,7 @@ if uri == "/api/webui/flush-cache" then
     local status_keys = {
         "/api/geo-split/status", "/api/smartdns/status",
         "/api/smartdns-redirect/status", "/api/webui/status",
-        "/api/sys-tune/status",
+        "/api/sys-tune/status", "/api/entware-care/status",
     }
     for _, key in ipairs(status_keys) do
         cache:delete(key)
@@ -162,7 +170,7 @@ local json_cmd = json_routes[uri]
 if json_cmd then
     local probe = optional_status[uri]
     if probe and not utils.read_file(probe) then
-        ngx.say('{"enabled":false,"running":false,"ok":true,"details":{"installed":"no (opkg install sys-tune)"},"checks":{}}')
+        ngx.say('{"enabled":false,"running":false,"ok":true,"details":{"installed":"no (opkg install ' .. uri:match("^/api/([^/]+)/") .. ')"},"checks":{}}')
         return
     end
     -- ?fresh=1 (UI fast-pollers): accept cache only if younger than 3 s
@@ -277,6 +285,52 @@ if uri == "/api/geo-split/route-check" then
         return
     end
     ngx.say(output)
+    return
+end
+
+-- entware-care: actions with a JSON body. POST only, even to look at settings:
+-- they may hold passwords, and GET requests are not authenticated.
+--   update, dismiss  {"target":"entware"} or {"target":"geo-split aggregate6"}
+--   configs          {"action":"diff|keep|merge","file":"/opt/...","changes":"1,3","sum":"..."}
+local care_action = uri:match("^/api/entware%-care/(%l+)$")
+if care_action == "update" or care_action == "dismiss" or care_action == "configs" then
+    if ngx.req.get_method() ~= "POST" then
+        ngx.status = 405
+        ngx.header["Allow"] = "POST"
+        ngx.say('{"ok":false,"error":"method not allowed"}')
+        return
+    end
+    ngx.req.read_body()
+    local body = ngx.req.get_body_data() or ""
+    local action = body:match('"action"%s*:%s*"(%l+)"')
+    local args
+    if care_action == "configs" then
+        local file = body:match('"file"%s*:%s*"(/opt/[%w%._/%-]+)"')
+        local changes = action == "diff" and "--json" or body:match('"changes"%s*:%s*"([%d,]*)"') or ""
+        local sum = body:match('"sum"%s*:%s*"(%x*)"') or ""
+        if file and (action == "diff" or action == "keep" or action == "merge") then
+            args = action .. ' "' .. file .. '" "' .. changes .. '" "' .. sum .. '"'
+        end
+    else
+        local target = body:match('"target"%s*:%s*"(%w[%w%.%+_ %-]*)"')
+        if target and not target:find(" %-") then
+            args = target .. (care_action == "update" and " --background" or "")
+        end
+    end
+    if not args then
+        ngx.say('{"ok":false,"error":"invalid request"}')
+        return
+    end
+    local output, ok = run_cmd(base .. "/entware-care/scripts/entware-care.sh " .. care_action .. " " .. args .. " 2>&1")
+    output = output:gsub("%s+$", "")
+    if care_action == "configs" and action == "diff" and ok then
+        ngx.say(output)  -- JSON already
+        return
+    end
+    for _, suffix in ipairs({ "", "::stale", "::lock" }) do
+        cache:delete("/api/entware-care/status" .. suffix)
+    end
+    ngx.say('{"ok":' .. tostring(ok) .. ',"output":"' .. json_escape(output) .. '"}')
     return
 end
 

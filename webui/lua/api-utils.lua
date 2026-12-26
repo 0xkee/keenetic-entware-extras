@@ -48,6 +48,7 @@ M.ENDPOINT_TTLS = {
     ["/api/smartdns-redirect/status"] = 5,   -- iptables -C (fast)
     ["/api/webui/status"]             = 5,   -- netstat + pidof (fast)
     ["/api/sys-tune/status"]          = 5,   -- /proc + /sys reads (fast)
+    ["/api/entware-care/status"]      = 5,   -- reads state files, no opkg calls (fast)
 }
 
 --- Effective cache TTL for a status endpoint: never below dashboard poll

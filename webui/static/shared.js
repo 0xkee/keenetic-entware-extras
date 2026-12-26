@@ -10,6 +10,7 @@ window.EW = (function() {
         { id: 'smartdns',          label: 'SmartDNS Geo-Config',  desc: 'Geo-zone DNS splitting (configurable zones)', url: '/custom/#smartdns',          api: '/api/smartdns/status' },
         { id: 'smartdns-redirect', label: 'DNS Redirect',     desc: 'Transparent DNS redirect for local networks', url: '/custom/#smartdns-redirect', api: '/api/smartdns-redirect/status' },
         { id: 'sys-tune',          label: 'System Tune',      desc: 'System improvements (zram swap)',            url: '/custom/#sys-tune',          api: '/api/sys-tune/status' },
+        { id: 'entware-care',      label: 'Entware Care',     desc: 'Package updates with automatic rollback, health', url: '/custom/#entware-care',      api: '/api/entware-care/status' },
         { id: 'webui',             label: 'WebUI',            desc: 'Entware Extras web dashboard',               url: '/custom/#webui',             api: '/api/webui/status' },
     ];
 
@@ -522,6 +523,146 @@ window.EW = (function() {
     }
 
     /**
+     * Custom status badge from the backend (optional "badge" field), for
+     * services where Running/Stopped says nothing useful.
+     * @param {Object} data - full API response
+     * @returns {{text: string, status: string, card: string}|null}
+     *   status - setStatus() state, card - card accent / dashboard chip suffix
+     */
+    function customBadge(data) {
+        var b = data && data.badge;
+        if (!b || !b.text) return null;
+        var card = { ok: 'running', caution: 'caution', error: 'error', busy: 'stale' }[b.state] || 'stopped';
+        return { text: String(b.text), status: card === 'running' ? 'ok' : card, card: card };
+    }
+
+    /**
+     * Red count badge, like on phone app icons. Empty for 0 / no data.
+     * @param {number} n
+     * @param {string} [tip] - tooltip text (see _initFloatTip)
+     * @returns {string} HTML
+     */
+    function countBadge(n, tip) {
+        n = Number(n) || 0;
+        if (n < 1) return '';
+        var label = tip || n + (n === 1 ? ' update' : ' updates') + ' available';
+        return '<span class="ew-count-anchor"><span class="ew-count" role="img" data-ew-tip="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '">' +
+            (n > 99 ? '99+' : n) + '</span></span>';
+    }
+
+    /**
+     * Show the count badge after the text of an element; 0 removes it.
+     * Touches the DOM only on change (the stock page has MutationObservers).
+     */
+    function setCountBadge(el, n, tip) {
+        if (!el) return;
+        var old = el.querySelector('.ew-count-anchor');
+        var html = countBadge(n, tip);
+        if ((el._ewCount || '') === html && !!old === !!html) return;
+        el._ewCount = html;
+        if (old) old.remove();
+        if (html) el.insertAdjacentHTML('beforeend', html);
+    }
+
+    /** Packages behind a card. All the rest (Entware, base) belongs to Entware Care. */
+    var SERVICE_PACKAGES = {
+        'geo-split': ['geo-split', 'geo-split-data', 'aggregate6'],
+        'smartdns': ['smartdns-geo-conf'],
+        'smartdns-redirect': ['smartdns-redirect'],
+        'sys-tune': ['sys-tune'],
+        'webui': ['webui']
+    };
+
+    function _packageOwner(name) {
+        for (var id in SERVICE_PACKAGES) {
+            if (SERVICE_PACKAGES[id].indexOf(name) !== -1) return id;
+        }
+        return 'entware-care';
+    }
+
+    /**
+     * Available updates that belong to a service.
+     * @param {Object} data - entware-care status response
+     * @param {string} [id] - service ID, omit for all updates
+     * @returns {Array<{name: string, from: string, to: string, auto: boolean}>}
+     */
+    function updatesFor(data, id) {
+        var list = [];
+        ((data && data.groups) || []).forEach(function(g) {
+            (g.packages || []).forEach(function(p) {
+                if (id && _packageOwner(p.name) !== id) return;
+                // A note means the version failed before: automatic updates skip it
+                list.push({ name: p.name, from: p.from, to: p.to, auto: !!g.auto && !p.note });
+            });
+        });
+        return list;
+    }
+
+    /**
+     * Explain the count badge: what is waiting and what happens next.
+     * @param {Object} data - entware-care status response
+     * @param {string} [id] - service ID, omit for all updates
+     * @returns {string} multiline text
+     */
+    function updatesTip(data, id) {
+        var pkgs = updatesFor(data, id), n = pkgs.length;
+        var job = data.job || {};
+        var lines = [n + (n === 1 ? ' package update' : ' package updates') + ' available'];
+        pkgs.slice(0, 5).forEach(function(p) { lines.push(p.name + ' ' + p.from + ' \u2192 ' + p.to); });
+        if (n > 5) lines.push('and ' + (n - 5) + ' more');
+        if (job.state === 'running') {
+            lines.push({ check: 'Checking for updates now', rollback: 'Restoring previous versions now' }[job.step] || 'Updating now');
+        } else {
+            if ((data.results || []).some(function(r) { return r.state === 'rolled_back'; })) lines.push('The last update failed, previous versions were restored');
+            var auto = pkgs.filter(function(p) { return p.auto; }).length;
+            if (auto) {
+                lines.push((auto < n ? auto + ' of them will' : 'Will') + ' be installed automatically' + (data.auto_next ? ' on ' + data.auto_next : ''));
+            }
+            if (auto < n) lines.push('To install' + (auto ? ' the rest' : '') + ', open ' + (getService(id) || getService('entware-care')).label);
+        }
+        return lines.join('\n');
+    }
+
+    /** Set the count badge of one service on an element. */
+    function setServiceCount(el, data, id) {
+        setCountBadge(el, updatesFor(data, id).length, updatesTip(data || {}, id));
+    }
+
+    /**
+     * Tooltip for [data-ew-tip]. Looks like [data-tooltip], but floats above
+     * the page: menus and tabs scroll and would cut a CSS-only tooltip.
+     */
+    function _initFloatTip() {
+        var tip = null, owner = null;
+        function hide() {
+            owner = null;
+            if (tip) tip.style.visibility = 'hidden';
+        }
+        document.addEventListener('mouseover', function(e) {
+            var el = e.target.closest ? e.target.closest('[data-ew-tip]') : null;
+            if (el === owner) return;
+            if (!el) { hide(); return; }
+            owner = el;
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.className = 'ew-float-tip';
+                document.body.appendChild(tip);
+            }
+            tip.textContent = el.getAttribute('data-ew-tip');
+            var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+            var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+            var top = r.bottom + 6 + h > window.innerHeight ? r.top - h - 6 : r.bottom + 6;
+            tip.style.left = Math.max(8, left) + 'px';
+            tip.style.top = Math.max(8, top) + 'px';
+            tip.style.visibility = 'visible';
+        });
+        document.addEventListener('mouseleave', hide);
+        document.addEventListener('click', hide, true);
+        window.addEventListener('scroll', hide, true);
+    }
+    _initFloatTip();
+
+    /**
      * Get inline style attribute for error/warning coloring.
      * @param {Object} e - parsed entry from parseDetails
      * @returns {string} style attribute string (includes leading space) or empty
@@ -593,7 +734,7 @@ window.EW = (function() {
         }
 
         // Multiline splitting for addresses/ports/providers
-        if (e.value.indexOf(' ') !== -1 && !e.isTimer && (e.value.indexOf(':') !== -1 || /_providers?$/.test(e.key))) {
+        if (e.value.indexOf(' ') !== -1 && !e.isTimer && e.key !== 'automatic_updates' && (e.value.indexOf(':') !== -1 || /_providers?$/.test(e.key))) {
             return e.value.split(' ').map(function(s) { return escapeHtml(s); }).join('<br>');
         }
 
@@ -703,6 +844,10 @@ window.EW = (function() {
         getService: getService,
         hasFailField: hasFailField,
         checksSummary: checksSummary,
+        customBadge: customBadge,
+        updatesFor: updatesFor,
+        packageOwner: _packageOwner,
+        setServiceCount: setServiceCount,
         formatUptimeStock: formatUptimeStock,
         formatKey: formatKey,
         formatBool: formatBool,

@@ -49,6 +49,12 @@ local config_registry = {
         config   = base .. "/sys-tune/config/config.conf",
         restart  = base .. "/sys-tune/init.d/S01sys-tune restart 2>&1",
         keys     = { "ZRAM_SIZE", "ZRAM_ALGO" }
+    },
+    ["entware-care"] = {
+        defaults = base .. "/entware-care/config/defaults.conf",
+        config   = base .. "/entware-care/config/config.conf",
+        restart  = base .. "/entware-care/scripts/entware-care.sh schedule 2>&1",
+        keys     = { "UPDATE_HOUR", "AUTO_EVERY_DAYS", "AUTO_GROUPS" }
     }
 }
 
@@ -158,6 +164,17 @@ function M.write(svc_id, body)
     end
     if values.ZRAM_ALGO and not ({ lzo = true, ["lzo-rle"] = true, lz4 = true, deflate = true, zstd = true })[values.ZRAM_ALGO] then
         return '{"ok":false,"error":"invalid ZRAM_ALGO (lzo, deflate, zstd)"}'
+    end
+
+    -- Validate entware-care settings
+    if values.UPDATE_HOUR and (not values.UPDATE_HOUR:match("^%d%d?$") or tonumber(values.UPDATE_HOUR) > 23) then
+        return '{"ok":false,"error":"invalid UPDATE_HOUR (must be 0-23)"}'
+    end
+    if values.AUTO_EVERY_DAYS and (not values.AUTO_EVERY_DAYS:match("^[1-9]%d?%d?$") or tonumber(values.AUTO_EVERY_DAYS) > 365) then
+        return '{"ok":false,"error":"invalid AUTO_EVERY_DAYS (must be 1-365)"}'
+    end
+    if values.AUTO_GROUPS and not ({ ["kee"] = true, ["kee entware"] = true, ["kee entware core"] = true })[values.AUTO_GROUPS] then
+        return '{"ok":false,"error":"invalid AUTO_GROUPS"}'
     end
 
     -- Validate NGINX_WORKERS ("" = auto by RAM, "auto" = CPU cores, or 1-16).

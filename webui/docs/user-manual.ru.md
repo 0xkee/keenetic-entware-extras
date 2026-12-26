@@ -6,10 +6,11 @@
 
 ### Возможности
 
-- 📊 **Дашборд** — карточки статуса geo-split, smartdns-geo-conf, smartdns-redirect + системная информация
+- 📊 **Дашборд** — карточки статуса geo-split, smartdns-geo-conf, smartdns-redirect, sys-tune, entware-care + системная информация
 - 🔍 **Route Check** — проверка маршрутов до любого домена/IP с SVG-визуализацией топологии
 - 🧬 **DNS Check** — диагностика DNS: какая зона, какой upstream, какие IP получит клиент
 - ⚙️ **Config Editor** — редактор конфигураций всех сервисов прямо из браузера
+- 🔴 **Обновления пакетов** — красные кружки с числом обновлений и кнопка Update (нужен пакет [entware-care](../../entware-care/docs/user-manual.ru.md))
 - 🎨 **Интеграция в stock WebUI** — карточка Entware Extras на стоковом дашборде Keenetic
 - ⚡ **Управление** — старт/стоп сервисов, обновление данных через браузер
 
@@ -130,6 +131,8 @@ opkg install webui
 | **Geo-Split** | Статус, маршрутизируемых подсетей/доменов, таблицы, интерфейс, гео-зона |
 | **SmartDNS** | Статус, DNS-тесты по зонам, порт, кэш, провайдеры |
 | **SmartDNS Redirect** | Статус, DNAT-правила, watchdog, порт назначения |
+| **System Tune** | zram: размер, сжатие, свободная память |
+| **Entware Care** | Обновления пакетов, ход и результат обновления, состояние Entware, новые настройки |
 | **WebUI** | Самодиагностика nginx, порты, upstream |
 
 Каждая карточка показывает:
@@ -148,6 +151,12 @@ opkg install webui
 - **Cache** — количество записей в кэше (для SmartDNS и WebUI). Кнопка ⟳ Flush очищает кэш
 - **Интерфейсы** — отображаются с человекочитаемыми именами (ppp0 → имя ISP-подключения, nwg1 → имя туннеля)
 
+#### Обновления пакетов
+
+Если установлен пакет `entware-care`, на вкладках, в меню и на стоковом дашборде видны красные кружки с числом обновлений. Обновления наших пакетов показаны у своего сервиса, там же есть кнопка **Update**. Обновления Entware собраны в карточке **Entware Care**. Если после обновления что-то перестало работать, прежние версии возвращаются сами.
+
+Переключатель на карточке **Entware Care** включает не сервис, а автоматические обновления. Подробнее — в [руководстве entware-care](../../entware-care/docs/user-manual.ru.md).
+
 #### Системная информация
 
 В шапке дашборда показана системная информация:
@@ -164,6 +173,8 @@ opkg install webui
 - **Geo-Split** — детальная информация о маршрутизации
 - **SmartDNS** — DNS-зоны, провайдеры, тесты
 - **DNS Redirect** — правила перехвата
+- **System Tune** — zram-swap
+- **Entware Care** — обновления пакетов и состояние Entware
 - **WebUI** — самодиагностика
 
 ---
@@ -268,6 +279,8 @@ opkg install webui
 | **Geo-Split** | GEO_ZONE, ROUTE_OUT, ROUTE_IN, ROUTE_GW, таблицы маршрутизации, DNS-порт, интервалы обновления |
 | **SmartDNS** | ZONE_DNS_PROVIDER, OTHER_DNS_PROVIDER и другие |
 | **SmartDNS Redirect** | UPSTREAM_PORT, INTERFACES |
+| **System Tune** | ZRAM_SIZE, ZRAM_ALGO |
+| **Entware Care** | UPDATE_HOUR, AUTO_EVERY_DAYS, AUTO_GROUPS |
 | **WebUI** | LISTEN_PORT, INJECT_SIDEBAR, DASH_POLL_INTERVAL_SEC |
 
 #### Как работает
@@ -306,6 +319,8 @@ opkg install webui
 | `/api/geo-split/status` | 10с | Статус geo-split |
 | `/api/smartdns/status` | 15с | Статус smartdns-geo-conf |
 | `/api/smartdns-redirect/status` | 5с | Статус smartdns-redirect |
+| `/api/sys-tune/status` | 5с | Статус sys-tune |
+| `/api/entware-care/status` | 5с | Обновления, ход, очередь, состояние |
 | `/api/webui/status` | 5с | Самодиагностика webui |
 
 ### POST — действия (инвалидируют кэш)
@@ -318,6 +333,14 @@ opkg install webui
 | `/api/smartdns/stop` | Отключить split-DNS |
 | `/api/smartdns-redirect/start` | Запустить dns-redirect |
 | `/api/smartdns-redirect/stop` | Остановить dns-redirect |
+| `/api/sys-tune/start` | Включить sys-tune |
+| `/api/sys-tune/stop` | Отключить sys-tune |
+| `/api/entware-care/start` | Включить автоматические обновления |
+| `/api/entware-care/stop` | Выключить автоматические обновления |
+| `/api/entware-care/check` | Проверить обновления (фоново) |
+| `/api/entware-care/update` | Обновить или поставить в очередь: `{"target":"kee"}`, `entware`, `core` или имена пакетов |
+| `/api/entware-care/dismiss` | Убрать результат или отменить ожидающее: `{"target":"entware"}` |
+| `/api/entware-care/configs` | Новые настройки: `{"action":"diff","file":"/opt/etc/..."}`, также `keep` и `merge` |
 | `/api/geo-split/update-subnets` | Обновить подсети (фоново) |
 | `/api/geo-split/update-domains` | Обновить домены (фоново) |
 | `/api/webui/flush-cache` | Сброс UI-кэша статусов (принудительное обновление) |
@@ -414,6 +437,7 @@ nginx-webui status: ✓ Alive
 | API возвращает ошибку | Lua-модуль не загружен | `opkg install nginx-mod-lua` + restart |
 | Stock UI не патчится | Архитектура бандла не распознана | Нажать кнопку пересборки у Patch Set в карточке WebUI или выполнить `/opt/etc/init.d/S80nginx-webui rebuild`; проверить `logread -e ew-patch`. Обычный rename enum обрабатывается автоматически; если изменилась архитектура Angular — нужна новая family |
 | Route Check: «timeout» | DNS-резолвер не отвечает | Проверить SmartDNS: `dig ya.ru @127.0.0.1 -p 6053` |
+| Нет красных кружков и карточки обновлений | Не установлен `entware-care` | `opkg install entware-care` |
 | Карточка показывает «Stale» | Временная потеря связи с API | Подождать 30с (stale-while-revalidate), обновится автоматически |
 
 ### Логи

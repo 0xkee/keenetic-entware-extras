@@ -1,6 +1,6 @@
 // config-editor.js — Config Editor modal dialog for Entware Extras WebUI.
 // Extracted from app.js for maintainability.
-// Depends on: shared.js (EW namespace), config-schemas.js (CONFIG_SCHEMAS, CONFIG_LABELS),
+// Depends on: shared.js (EW namespace), config-schemas.js (CONFIG_SCHEMAS, CONFIG_LABELS, CONFIG_NO_RESTART),
 //   config-form.js (renderDropdown, renderModalForm), app.js (refreshAll).
 "use strict";
 
@@ -46,7 +46,7 @@ function openConfigModal(svcId) {
                 '<button class="ndw-button ndw-button--toggle ndw-button--small ew-modal__reset-all" data-reset-all="' + svcId + '">Reset All</button>' +
                 '<span class="ew-modal__footer-spacer"></span>' +
                 '<button class="ndw-button ndw-button--toggle ndw-button--small" data-modal-close>Cancel</button>' +
-                '<button class="ndw-button ndw-button--toggle ndw-button--toggle-enabled ndw-button--small" data-save-config="' + svcId + '">Save & Restart</button>' +
+                '<button class="ndw-button ndw-button--toggle ndw-button--toggle-enabled ndw-button--small" data-save-config="' + svcId + '">' + (CONFIG_NO_RESTART.indexOf(svcId) === -1 ? 'Save &amp; Restart' : 'Save') + '</button>' +
             '</div>' +
         '</div>';
 

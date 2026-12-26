@@ -5,6 +5,17 @@ All notable changes to `webui` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [Unreleased]
+
+## [0.44.0] - 2026-12-26
+
+### Added
+- **Entware Care card** (needs the `entware-care` package): available updates, update button with live progress, rollback result, health and log. The page reconnects by itself when the update restarts the WebUI
+- Red count of available updates on tabs, dashboard rows and sidebar items. Updates of our packages are counted on their own service, Entware updates on Entware Care, the collapsed sidebar shows the total. The tooltip tells the versions and whether they install automatically. The card of the service has an Update button for its own packages. Several updates can be started at once, they run one after another
+- **New default settings** in the Entware Care card: when an update leaves `*-opkg` files, compare them with yours and keep your file or take selected changes
+- Entware Care settings: hour, how often updates are installed and what is installed. The risky choice (Entware core) is marked in red with a warning
+- Status API: optional `badge` field replaces the Running/Stopped text of a card
+
 ## [0.43.1] - 2026-12-26
 
 ### Changed

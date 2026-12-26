@@ -279,6 +279,13 @@ function fetchStatus(url, id, skipLoading) {
                 if (!isDisabled && data.running) {
                     updateCardAccent(id, hasFail ? "caution" : "running");
                 }
+                // Backend-defined badge replaces Running/Stopped
+                var custom = EW.customBadge(data);
+                if (custom) {
+                    setStatus(id, custom.status, custom.text);
+                    updateCardAccent(id, custom.card);
+                }
+                if (id === CARE_ID) careApplyData(data);
                 // Update uptime baseline (store badge state for ticker)
                 if (data.running && !isDisabled && data.details && data.details.uptime) {
                     ticker.setUptimeBaseline(id, data.details.uptime, { state: badgeState });
@@ -330,6 +337,7 @@ function fetchStatus(url, id, skipLoading) {
             // Ignore AbortError from superseded requests (new fetch replaced this one)
             if (err.name === "AbortError" && _inflightControllers[id] !== controller) return;
             _inflightControllers[id] = null;
+            if (id === CARE_ID && careConnectionLost()) return;
 
             // Stale-while-revalidate: don't immediately show error if we have recent data
             var last = _lastGoodData[id];
@@ -460,7 +468,9 @@ function buildUI() {
         var toggleHtml = '';
         if (svc.id !== 'webui') {
             toggleHtml =
-                '<label class="ew-toggle ew-card-toggle" title="Enable/Disable">' +
+                '<label class="ew-toggle ew-card-toggle" ' + (svc.id === CARE_ID
+                    ? 'data-ew-tip="Automatic updates.\nOn: installed on schedule, how often and what is chosen in the settings.\nOff: only checked, you install them yourself."'
+                    : 'title="Enable/Disable"') + '>' +
                     '<input type="checkbox" id="toggle-' + svc.id + '" disabled>' +
                     '<span class="ew-toggle__bar"></span>' +
                 '</label>';
@@ -504,6 +514,7 @@ function buildUI() {
                         '<div class="ew-skeleton ew-skeleton--medium"></div>' +
                     '</div>' +
                 '</div></div>' +
+                (svc.id === CARE_ID ? '' : '<div class="ew-update-note" id="update-' + svc.id + '"></div>') +
                 '<div id="details-' + svc.id + '" class="ew-details-grid">' +
                     (function() {
                         var s='', n=getSkeletonCount(svc.id), highCount=(SUMMARY_KEYS[svc.id]||[]).length||3;
@@ -514,6 +525,7 @@ function buildUI() {
                         return s;
                     })() +
                 '</div>' +
+                (svc.id === CARE_ID ? '<div id="care-panel"></div>' : '') +
                 '<div class="ew-card-more"><a href="#' + svc.id + '" data-tab="' + svc.id + '">View details \u2192</a></div>' +
             '</div>';
         cardsContainer.appendChild(card);

@@ -5,6 +5,15 @@
 
 // ── Config Schemas ───────────────────────────────────────────────────────────
 
+/** Every hour of the day: "04:00\u201305:00" with the value "4". */
+function hourOptions() {
+    var list = [];
+    for (var h = 0; h < 24; h++) {
+        list.push({ value: String(h), label: ('0' + h).slice(-2) + ':00\u2013' + ('0' + (h + 1) % 24).slice(-2) + ':00' });
+    }
+    return list;
+}
+
 /** Config field definitions per service (schema for form rendering). */
 var CONFIG_SCHEMAS = {
     'geo-split': [
@@ -94,8 +103,27 @@ var CONFIG_SCHEMAS = {
           options: [{ value: 'lzo', label: 'lzo (fastest)' }, { value: 'zstd', label: 'zstd (better ratio)' }, { value: 'deflate', label: 'deflate' }],
           hint: 'Applies after reboot',
           desc: 'zram compression algorithm. lzo: lowest CPU cost (recommended for MIPS). zstd/deflate compress better but use more CPU.' }
+    ],
+    'entware-care': [
+        { key: 'UPDATE_HOUR', label: 'Update Time', type: 'select',
+          options: hourOptions(),
+          hint: 'Router local time',
+          desc: 'When the router checks for updates (every day) and, if automatic updates are on, installs them. The exact minute is random. Internet and DNS may drop for a minute.' },
+        { key: 'AUTO_EVERY_DAYS', label: 'Install Updates', type: 'select',
+          options: [{ value: '1', label: 'Every day' }, { value: '7', label: 'Every week' }, { value: '30', label: 'Every month' }],
+          hint: 'Used while automatic updates are on',
+          desc: 'How often updates are installed automatically. New versions are checked for every day anyway, and you can install them at any time yourself. If an installation fails, it is tried again the next night.' },
+        { key: 'AUTO_GROUPS', label: 'Install Automatically', type: 'select',
+          options: [{ value: 'kee', label: 'Keenetic Extras only' }, { value: 'kee entware', label: 'Keenetic Extras and Entware' },
+                    { value: 'kee entware core', label: 'Everything, with Entware core',
+                      danger: 'If an update of Entware core breaks, rollback may not work and Entware has to be reinstalled. Not recommended for a router you cannot reach in person.' }],
+          hint: 'Used while automatic updates are on. The rest you update manually',
+          desc: 'Entware core is libc, busybox and opkg: all other Entware packages depend on them. If their update breaks, the previous versions may not be restored and Entware has to be reinstalled. The router itself keeps working.' }
     ]
 };
+
+/** Services with nothing to restart: the button says just "Save". */
+var CONFIG_NO_RESTART = ['entware-care'];
 
 /** Labels for modal title per service. */
 var CONFIG_LABELS = {
@@ -103,5 +131,6 @@ var CONFIG_LABELS = {
     'smartdns': 'SmartDNS Geo-Config',
     'smartdns-redirect': 'DNS Redirect',
     'webui': 'WebUI',
-    'sys-tune': 'System Tune'
+    'sys-tune': 'System Tune',
+    'entware-care': 'Entware Care'
 };

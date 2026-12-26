@@ -373,3 +373,10 @@ ndw-menu.ew-page-active .menu__group:not(.entware-menu-section) .menu-subtitle--
 ndw-menu.ew-page-active .menu__group:not(.entware-menu-section) .page-link__link--active {
     background-color: transparent;
 }
+
+/* Update count on the group icon, only while the menu is collapsed */
+.entware-menu-section .menu-subtitle__icon .ew-count-anchor { display: none; }
+.entware-menu-section.menu__group--collapsed .menu-subtitle__icon { position: relative; }
+.entware-menu-section.menu__group--collapsed .menu-subtitle__icon .ew-count-anchor {
+    display: block; position: absolute; top: 4px; right: 4px; height: 0;
+}

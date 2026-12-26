@@ -5,7 +5,7 @@
 Monitoring web panel for Keenetic/Entware — service status dashboard + stock WebUI patching with custom menu and card injection.
 
 Typical use cases:
-- 📊 **Monitoring:** unified status dashboard for geo-split, smartdns-geo-conf, smartdns-redirect, system (uptime, RAM, disk)
+- 📊 **Monitoring:** unified status dashboard for geo-split, smartdns-geo-conf, smartdns-redirect, sys-tune, entware-care, system (uptime, RAM, disk)
 - 🎨 **Integration:** Entware Extras card on stock Keenetic dashboard + Cards Position dialog via inject.js (dashboard card + optional sidebar, `INJECT_SIDEBAR=0` by default)
 - 🔌 **API:** JSON endpoints for automation and monitoring via Lua
 
@@ -134,6 +134,9 @@ All endpoints are served via `content_by_lua_file api-router.lua`.
 | GET | `/api/geo-split/status` | geo-split status |
 | GET | `/api/smartdns/status` | smartdns-geo-conf status |
 | GET | `/api/smartdns-redirect/status` | smartdns-redirect status |
+| GET | `/api/sys-tune/status` | sys-tune status |
+| GET | `/api/entware-care/status` | Updates, running job, queue, results, health |
+| GET | `/api/entware-care/log` | Last 300 lines of the entware-care log |
 | GET | `/api/webui/status` | webui self-diagnostics |
 
 ### POST (actions)
@@ -148,6 +151,14 @@ Return `405 Method Not Allowed` if called via non-POST.
 | POST | `/api/smartdns/stop` | Disable smartdns config |
 | POST | `/api/smartdns-redirect/start` | Start dns-redirect |
 | POST | `/api/smartdns-redirect/stop` | Stop dns-redirect |
+| POST | `/api/sys-tune/start` | Enable sys-tune |
+| POST | `/api/sys-tune/stop` | Disable sys-tune |
+| POST | `/api/entware-care/start` | Turn automatic updates on |
+| POST | `/api/entware-care/stop` | Turn automatic updates off |
+| POST | `/api/entware-care/check` | Check for updates (background) |
+| POST | `/api/entware-care/update` | Start an update or queue it: `{"target":"kee"}`, `entware`, `core` or package names |
+| POST | `/api/entware-care/dismiss` | Hide a result or cancel a queued update: `{"target":"entware"}` |
+| POST | `/api/entware-care/configs` | New default settings: `{"action":"diff","file":"/opt/etc/..."}`, also `keep` and `merge` with `"changes":"1,3"` |
 | POST | `/api/geo-split/update-subnets` | Update subnets (background) |
 | POST | `/api/geo-split/update-domains` | Update domains (background) |
 | POST | `/api/webui/flush-cache` | Flush UI status cache (force fresh data) |
@@ -183,6 +194,7 @@ Rate-limited: 1 request/sec per IP (nginx `limit_req`).
 ```json
 {"running":true,"ok":true,"details":{...}}
 ```
+An optional `"badge":{"state":"ok","text":"Up to date"}` replaces Running/Stopped on the card (`ok`, `caution`, `error`, `busy`).
 
 **action endpoints:**
 ```json
@@ -243,6 +255,7 @@ nginx-webui status:
 | `static/index.html` | Custom dashboard — HTML |
 | `static/app.js` | Custom dashboard — JS (status cards, tabs, API) |
 | `static/app-sysinfo.js` | System info dashboard section |
+| `static/entware-care.js` | Entware Care card: updates, progress, health, settings review |
 | `static/config-schemas.js` | Config Editor field schemas per service |
 | `static/inject-dashboard.js` | Stock dashboard card rendering |
 | `static/shared.js` | Shared utilities EW.* (SERVICE_APIS, formatters, ticker, poller) |

@@ -11,7 +11,7 @@
  * @param {string} opts.mode - 'single' (radio) or 'multi' (checkbox)
  * @param {string} opts.configKey - data-config-key attribute value
  * @param {string} opts.displayText - text shown in the trigger button
- * @param {Array} opts.options - [{value, label, desc?}] flat options
+ * @param {Array} opts.options - [{value, label, desc?, danger?}] flat options (danger = red mark, single mode)
  * @param {Array} [opts.groups] - [{group, items:[{value, label, desc?}]}] grouped options (overrides opts.options)
  * @param {Array} [opts.preItems] - [{value, label}] special items before main list (with dot indicator)
  * @param {string} [opts.radioName] - name attribute for radio inputs (required for single mode)
@@ -99,7 +99,7 @@ function renderDropdown(opts) {
                 html += '<span>' + EW.escapeHtml(opt.label) + (opt.desc ? ' \u2014 ' + EW.escapeHtml(opt.desc) : '') + '</span></label>';
             } else {
                 var sChk = (opt.value === selVal);
-                html += '<label class="ew-modal__iface-select-option">' +
+                html += '<label class="ew-modal__iface-select-option' + (opt.danger ? ' ew-modal__option--danger' : '') + '">' +
                     '<input type="radio" name="' + EW.escapeHtml(opts.radioName || '') + '" value="' + EW.escapeHtml(opt.value) + '"' + (sChk ? ' checked' : '') + '>';
                 if (opts.dots && opts.ifaces) {
                     var sIfc = null;
@@ -219,6 +219,9 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
                 selected: String(val),
                 options: field.options
             });
+            // Shown by CSS while the dangerous option is selected (one per field)
+            var risky = field.options.filter(function(o) { return o.danger; })[0];
+            if (risky) html += '<div class="ew-modal__danger">' + EW.escapeHtml(risky.danger) + '</div>';
         } else if (field.type === 'multi_select') {
             // Multi-select dropdown (checkboxes) with dynamic options from API
             var msOptions = field.options || [];

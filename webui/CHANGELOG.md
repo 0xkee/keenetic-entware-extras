@@ -7,6 +7,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-26
+
+### Changed
+- Entware Care settings: one schedule, **Check for Updates** (every day, week or month) and **Check Time**. What is chosen in Install Automatically is installed right after the check (needs `entware-care` 0.4.0)
+
+### Fixed
+- Entware Care card: the tooltip of the switch described its old meaning
+
 ## [0.46.0] - 2026-12-26
 
 ### Added

@@ -54,7 +54,7 @@ local config_registry = {
         defaults = base .. "/entware-care/config/defaults.conf",
         config   = base .. "/entware-care/config/config.conf",
         restart  = base .. "/entware-care/scripts/entware-care.sh schedule 2>&1",
-        keys     = { "UPDATE_HOUR", "AUTO_EVERY_DAYS", "AUTO_GROUPS" },
+        keys     = { "UPDATE_HOUR", "CHECK_EVERY_DAYS", "AUTO_GROUPS" },
         channel  = base .. "/entware-care/scripts/entware-care.sh channel "
     }
 }
@@ -206,8 +206,8 @@ function M.write(svc_id, body)
     if values.UPDATE_HOUR and (not values.UPDATE_HOUR:match("^%d%d?$") or tonumber(values.UPDATE_HOUR) > 23) then
         return '{"ok":false,"error":"invalid UPDATE_HOUR (must be 0-23)"}'
     end
-    if values.AUTO_EVERY_DAYS and (not values.AUTO_EVERY_DAYS:match("^[1-9]%d?%d?$") or tonumber(values.AUTO_EVERY_DAYS) > 365) then
-        return '{"ok":false,"error":"invalid AUTO_EVERY_DAYS (must be 1-365)"}'
+    if values.CHECK_EVERY_DAYS and (not values.CHECK_EVERY_DAYS:match("^[1-9]%d?%d?$") or tonumber(values.CHECK_EVERY_DAYS) > 365) then
+        return '{"ok":false,"error":"invalid CHECK_EVERY_DAYS (must be 1-365)"}'
     end
     if values.AUTO_GROUPS and not ({ [""] = true, ["kee"] = true, ["kee entware"] = true, ["kee entware core"] = true })[values.AUTO_GROUPS] then
         return '{"ok":false,"error":"invalid AUTO_GROUPS"}'

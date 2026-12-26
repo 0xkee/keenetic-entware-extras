@@ -469,7 +469,7 @@ function buildUI() {
         if (svc.id !== 'webui') {
             toggleHtml =
                 '<label class="ew-toggle ew-card-toggle" ' + (svc.id === CARE_ID
-                    ? 'data-ew-tip="Automatic updates.\nOn: installed on schedule, how often and what is chosen in the settings.\nOff: only checked, you install them yourself."'
+                    ? 'data-ew-tip="Automatic check for updates.\nOn: runs on schedule. How often and what to install is chosen in the settings.\nOff: nothing is checked or installed automatically, the buttons still work."'
                     : 'title="Enable/Disable"') + '>' +
                     '<input type="checkbox" id="toggle-' + svc.id + '" disabled>' +
                     '<span class="ew-toggle__bar"></span>' +

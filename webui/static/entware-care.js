@@ -434,7 +434,7 @@ function _careConfigReview(busy) {
 function _careConfigs(files, busy) {
     if (!files || !files.length) return '';
     var html = '<section class="ew-care-group"><div class="ew-care-group__title">New default settings</div>' +
-        '<div class="ew-care-note">You changed these files, so the update kept them and saved its new version next to them.</div>' +
+        '<div class="ew-care-note">You changed these files, so the update kept them and saved the new versions next to them.</div>' +
         '<ul class="ew-care-configs">';
     files.forEach(function(f) {
         var open = _care.cfg && _care.cfg.file === f.file;

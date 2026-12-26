@@ -153,8 +153,8 @@ Return `405 Method Not Allowed` if called via non-POST.
 | POST | `/api/smartdns-redirect/stop` | Stop dns-redirect |
 | POST | `/api/sys-tune/start` | Enable sys-tune |
 | POST | `/api/sys-tune/stop` | Disable sys-tune |
-| POST | `/api/entware-care/start` | Turn the daily check on |
-| POST | `/api/entware-care/stop` | Turn the daily check and automatic updates off |
+| POST | `/api/entware-care/start` | Turn the automatic check on |
+| POST | `/api/entware-care/stop` | Turn the automatic check and updates off |
 | POST | `/api/entware-care/check` | Check for updates (background) |
 | POST | `/api/entware-care/update` | Start an update or queue it: `{"target":"kee"}`, `entware`, `core` or package names |
 | POST | `/api/entware-care/dismiss` | Hide a result or cancel a queued update: `{"target":"entware"}` |

@@ -280,7 +280,7 @@ opkg install webui
 | **SmartDNS** | ZONE_DNS_PROVIDER, OTHER_DNS_PROVIDER и другие |
 | **SmartDNS Redirect** | UPSTREAM_PORT, INTERFACES |
 | **System Tune** | ZRAM_SIZE, ZRAM_ALGO |
-| **Entware Care** | UPDATE_HOUR, AUTO_EVERY_DAYS, AUTO_GROUPS |
+| **Entware Care** | UPDATE_HOUR, CHECK_EVERY_DAYS, AUTO_GROUPS |
 | **WebUI** | LISTEN_PORT, INJECT_SIDEBAR, DASH_POLL_INTERVAL_SEC |
 
 #### Как работает

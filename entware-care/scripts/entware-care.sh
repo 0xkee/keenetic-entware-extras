@@ -192,7 +192,7 @@ opkg_run() {
   local rc i=0
   while :; do
     rc=0
-    opkg "$@" 2> "$STATE/opkg.err" || rc=$?
+    WGETRC="$SCRIPT_DIR/../config/wget.conf" opkg "$@" 2> "$STATE/opkg.err" || rc=$?
     if [ "$i" -ge 60 ] || ! grep -q 'Could not lock' "$STATE/opkg.err"; then break; fi
     sleep 2; i=$((i + 2))
   done
@@ -497,30 +497,13 @@ forget_old() {
   done < "$STATE/results" | put results
 }
 
-# opkg waits for a silent repository forever. Stop its download after a minute:
-# opkg goes on to the next repository
-opkg_update() {
-  local pid child last="" same=0
-  opkg_run update > "$STATE/update.out" 2>&1 &
-  pid=$!
-  while kill -0 "$pid" 2>/dev/null; do
-    sleep 1
-    # $pid is our subshell, its child is opkg, and the child of opkg is wget
-    child="$(cat /proc/[0-9]*/stat 2>/dev/null | awk -v job="$pid" '
-      { parent[$1] = $4 } END { for (p in parent) if ((parent[p] in parent) && parent[parent[p]] == job) print p }')"
-    if [ -n "$child" ] && [ "$child" = "$last" ]; then same=$((same + 1)); else same=0; fi
-    last="$child"
-    if [ "$same" -ge 60 ]; then kill "$child" 2>/dev/null || true; same=0; fi
-  done
-}
-
 # Args: $1 - "update" if this is the first step of an update
 # Returns 1 if no repository answered
 do_check() {
   say "Checking for updates"
   set_job check
   local dead alive why="the repositories did not answer"
-  opkg_update
+  opkg_run update > "$STATE/update.out" 2>&1 || true
   cat "$STATE/update.out" >> "$LOG_FILE"
   dead="$(sed -n 's/^\*\*\* Failed to download the package list from \(.*\)\/Packages.*/\1/p' "$STATE/update.out" | tr '\n' ' ')"
   alive="$(grep -c '^Updated list of' "$STATE/update.out" || true)"

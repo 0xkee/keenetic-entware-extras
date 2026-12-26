@@ -536,34 +536,6 @@ window.EW = (function() {
         return { text: String(b.text), status: card === 'running' ? 'ok' : card, card: card };
     }
 
-    /**
-     * Red count badge, like on phone app icons. Empty for 0 / no data.
-     * @param {number} n
-     * @param {string} [tip] - tooltip text (see _initFloatTip)
-     * @returns {string} HTML
-     */
-    function countBadge(n, tip) {
-        n = Number(n) || 0;
-        if (n < 1) return '';
-        var label = tip || n + (n === 1 ? ' update' : ' updates') + ' available';
-        return '<span class="ew-count-anchor"><span class="ew-count" role="img" data-ew-tip="' + escapeHtml(label) + '" aria-label="' + escapeHtml(label) + '">' +
-            (n > 99 ? '99+' : n) + '</span></span>';
-    }
-
-    /**
-     * Show the count badge after the text of an element; 0 removes it.
-     * Touches the DOM only on change (the stock page has MutationObservers).
-     */
-    function setCountBadge(el, n, tip) {
-        if (!el) return;
-        var old = el.querySelector('.ew-count-anchor');
-        var html = countBadge(n, tip);
-        if ((el._ewCount || '') === html && !!old === !!html) return;
-        el._ewCount = html;
-        if (old) old.remove();
-        if (html) el.insertAdjacentHTML('beforeend', html);
-    }
-
     /** Packages behind a card. All the rest (Entware, base) belongs to Entware Care. */
     var SERVICE_PACKAGES = {
         'geo-split': ['geo-split', 'geo-split-data', 'aggregate6'],
@@ -623,9 +595,22 @@ window.EW = (function() {
         return lines.join('\n');
     }
 
-    /** Set the count badge of one service on an element. */
+    /**
+     * Red count of available updates after the text of an element, 0 removes it.
+     * Touches the DOM only on change (the stock page has MutationObservers).
+     * @param {Object} data - entware-care status response
+     * @param {string} [id] - service ID, omit for all updates
+     */
     function setServiceCount(el, data, id) {
-        setCountBadge(el, updatesFor(data, id).length, updatesTip(data || {}, id));
+        if (!el) return;
+        var n = updatesFor(data, id).length, old = el.querySelector('.ew-count-anchor');
+        var tip = n ? escapeHtml(updatesTip(data, id)) : '';
+        var html = n ? '<span class="ew-count-anchor"><span class="ew-count" role="img" data-ew-tip="' + tip + '" aria-label="' + tip + '">' +
+            (n > 99 ? '99+' : n) + '</span></span>' : '';
+        if ((el._ewCount || '') === html && !!old === !!html) return;
+        el._ewCount = html;
+        if (old) old.remove();
+        if (html) el.insertAdjacentHTML('beforeend', html);
     }
 
     /**

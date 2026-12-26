@@ -21,8 +21,9 @@ var _care = {
     confirm: null,      // place waiting for confirmation: "group:<id>" or "card:<service>"
     notice: null,       // short message: { place, kind, title, text }
     noticeTimer: null,
-    sent: {},           // target -> time: update requested, not in the status yet
-    checkSent: 0,       // the same for "Check now"
+    // Requested, not in the status yet: target ('' = check) -> true while the
+    // request is on its way, false when the router has taken it
+    sent: {},
     groupOf: {},        // package -> group id, remembered after the update
     lostSince: 0,       // status requests fail since (ms), 0 = connected
     logOpen: false,
@@ -58,16 +59,6 @@ function careShowCounts(data) {
     });
 }
 
-/** Forget requests that the router has taken (or lost: a quick job ends between two polls). */
-function _careForgetSent(data) {
-    var now = Date.now();
-    Object.keys(_care.sent).forEach(function(t) {
-        var seen = data.job.target === t || (data.queue || []).indexOf(t) !== -1;
-        if (seen || now - _care.sent[t] > 10000) delete _care.sent[t];
-    });
-    if (careJobRunning() || now - _care.checkSent > 10000) _care.checkSent = 0;
-}
-
 /** New status data arrived. */
 function careApplyData(data) {
     var before = careJobRunning() ? _care.data.job.target || 'check' : '';
@@ -83,9 +74,10 @@ function careApplyData(data) {
         if (window.parent !== window && window.parent.EW && window.parent.EW.onCareStatus) window.parent.EW.onCareStatus(data);
     } catch (_) { /* cross-origin parent */ }
 
-    _careForgetSent(data);
+    // The router writes a job down before it answers, so this status has it
+    Object.keys(_care.sent).forEach(function(t) { if (!_care.sent[t]) delete _care.sent[t]; });
     var now = careJobRunning() ? data.job.target || 'check' : '';
-    if (now || (data.queue || []).length || _care.checkSent || Object.keys(_care.sent).length) carePoller.start();
+    if (now || (data.queue || []).length || Object.keys(_care.sent).length) carePoller.start();
     else carePoller.stop();
 
     if (_care.logOpen && (now || before)) careFetchLog();
@@ -125,10 +117,10 @@ function carePost(action, body) {
 }
 
 function careCheck() {
-    _care.checkSent = Date.now();
+    _care.sent[''] = true;
     renderCare();
-    carePost('check').then(function() { carePoller.start(); }).catch(function(err) {
-        _care.checkSent = 0;
+    carePost('check').then(function() { _care.sent[''] = false; carePoller.start(); }).catch(function(err) {
+        delete _care.sent[''];
         // Another job is running: not an error, its progress is shown
         if (/another job is running/i.test(err.message)) carePoller.start();
         else careNotice('', 'error', 'Could not start', err.message);
@@ -143,9 +135,9 @@ function careUpdate(place) {
     _care.confirm = null;
     if (!target) return;
     if (_care.notice && _care.notice.place === place) careNotice();
-    _care.sent[target] = Date.now();
+    _care.sent[target] = true;
     renderCare();
-    carePost('update', { target: target }).then(function() { carePoller.start(); }).catch(function(err) {
+    carePost('update', { target: target }).then(function() { _care.sent[target] = false; carePoller.start(); }).catch(function(err) {
         delete _care.sent[target];
         careNotice(place, 'error', 'Could not start', err.message);
     });
@@ -462,7 +454,7 @@ function renderCare() {
     if (!el || !_care.data || !_care.data.groups) return;
 
     var data = _care.data;
-    var busy = careJobRunning() || _care.checkSent > 0;
+    var busy = careJobRunning() || '' in _care.sent;
     renderServiceNotes();
     var log = '';
     if (_care.logOpen) {

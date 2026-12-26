@@ -13,6 +13,9 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 - Entware Care settings: update channel, Stable or Dev (needs `entware-care` 0.2.0)
 - Entware Care card: the channel, packages that are newer than in Stable, and a **Return to stable** button
 
+### Fixed
+- Saving settings no longer removes from `config.conf` the options that are not in the form, and comments. This applies to all services
+
 ## [0.44.0] - 2026-12-26
 
 ### Added

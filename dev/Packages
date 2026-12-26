@@ -123,7 +123,7 @@ MD5sum: 80f227f42df8c8e90bf255623c35ae3f
 SHA256sum: 3f4d77451f60350d430a67a623848605cc6ffd7fc0548e2435931bb923430df1
 
 Package: sys-tune
-Version: 0.3.0
+Version: 0.3.1
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.21.0)
@@ -134,10 +134,10 @@ Description: System improvements for Keenetic/Entware.
  Uses the zram.ko module shipped with the firmware; nothing is compiled.
 Section: utils
 Priority: optional
-Filename: sys-tune_0.3.0_all.ipk
-Size: 9262
-MD5sum: 0691bf064108482bf6417faf062c38b7
-SHA256sum: b15c8d6d85aeab1c1c572bc2c912db81221640c1a6be7d6a88860a80126a007e
+Filename: sys-tune_0.3.1_all.ipk
+Size: 9129
+MD5sum: a205e9250b089fb61cb5bca74f9ddb0a
+SHA256sum: 1988c4e42e73a59cce07cc124a3f021b292799e0a9891e72204b7f739b387df9
 
 Package: webui
 Version: 0.43.1

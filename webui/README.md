@@ -157,6 +157,7 @@ Return `405 Method Not Allowed` if called via non-POST.
 | POST | `/api/entware-care/stop` | Turn the automatic check and updates off |
 | POST | `/api/entware-care/check` | Check for updates (background) |
 | POST | `/api/entware-care/update` | Start an update or queue it: `{"target":"kee"}`, `entware`, `core` or package names |
+| POST | `/api/entware-care/downgrade` | Return to the stable versions: `{"target":"webui"}`, without a body all that can |
 | POST | `/api/entware-care/dismiss` | Hide a result or cancel a queued update: `{"target":"entware"}` |
 | POST | `/api/entware-care/configs` | New default settings: `{"action":"diff","file":"/opt/etc/..."}`, also `keep` and `merge` with `"changes":"1,3"` |
 | POST | `/api/geo-split/update-subnets` | Update subnets (background) |

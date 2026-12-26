@@ -7,6 +7,19 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-27
+
+### Added
+- Packages newer than in Stable: gray count on the tab, dashboard row and menu item of the service, a line with the versions and a **Return to stable** button on its card (needs `entware-care` 0.5.0). Red counts of updates come first, the total in the collapsed menu has only updates
+- Summary tab: one field **Packages** with the number of updates, possible downgrades and skipped packages. The tooltip has their versions and why they are skipped
+
+### Changed
+- Summary tab: the Update button is on the card of the service only
+- The count on Entware Care is the total of all packages, not only of those without their own card
+
+### Fixed
+- Entware Care on the Summary tab: long texts no longer run out of the card
+
 ## [0.47.0] - 2026-12-26
 
 ### Changed

@@ -870,6 +870,11 @@ body {
 /* Update line on the card of a service (entware-care.js) */
 .ew-update-note { margin: 4px 0 12px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .ew-update-note:empty { display: none; }
+/* Summary tab: one field with counts. Open card: versions and buttons */
+.ew-update-note > * + *, .ew-update-note__full > * + * { margin-top: 8px; }
+.ew-update-note__sum, .ew-update-note--care { display: none; }
+.ew-summary-mode .ew-update-note__sum, .ew-summary-mode .ew-update-note--care:not(:empty) { display: block; }
+.ew-summary-mode .ew-update-note__full { display: none; }
 .ew-update-note__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 
 /* ── Entware Care tab (entware-care.js) ─────────────────────────────────────── */
@@ -890,7 +895,8 @@ body {
 }
 .ew-care-list__name, .ew-care-list__ver { overflow-wrap: anywhere; }
 .ew-care-list__ver { color: var(--text-gray, #949b9f); font-variant-numeric: tabular-nums; }
-.ew-care-list .ew-care-note { grid-column: 1 / -1; }
+.ew-care-list .ew-care-note, .ew-care-list__more { grid-column: 1 / -1; }
+.ew-care-list__more { margin-top: 6px; }
 .ew-care-health { margin-top: 8px; }
 .ew-care-health li { display: flex; gap: 10px; padding: 6px 0; font-size: 14px; line-height: 20px; }
 .ew-care-mark { width: 14px; flex-shrink: 0; text-align: center; font-weight: 700; }

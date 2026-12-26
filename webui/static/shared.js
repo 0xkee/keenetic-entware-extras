@@ -552,8 +552,13 @@ window.EW = (function() {
         return 'entware-care';
     }
 
+    /** Is a package counted at a service? Entware Care, like no ID, has all of them. */
+    function _countedAt(name, id) {
+        return !id || id === 'entware-care' || _packageOwner(name) === id;
+    }
+
     /**
-     * Available updates that belong to a service.
+     * Available updates of a service. Entware Care has the updates of all.
      * @param {Object} data - entware-care status response
      * @param {string} [id] - service ID, omit for all updates
      * @returns {Array<{name: string, from: string, to: string, auto: boolean}>}
@@ -562,12 +567,29 @@ window.EW = (function() {
         var list = [];
         ((data && data.groups) || []).forEach(function(g) {
             (g.packages || []).forEach(function(p) {
-                if (id && _packageOwner(p.name) !== id) return;
+                if (!_countedAt(p.name, id)) return;
                 // A note means the version failed before: automatic updates skip it
                 list.push({ name: p.name, from: p.from, to: p.to, auto: !!g.auto && !p.note });
             });
         });
         return list;
+    }
+
+    /**
+     * Packages of a service (Entware Care: all) that are newer than in the stable channel.
+     * @param {Object} data - entware-care status response
+     * @param {string} id - service ID
+     * @returns {Array<{name: string, installed: string, stable: string, action: string, needed_by: string}>}
+     */
+    function aheadFor(data, id) {
+        return ((data && data.ahead) || []).filter(function(p) { return _countedAt(p.name, id); });
+    }
+
+    /** Explain the gray count: packages that can return to the stable version. */
+    function _aheadTip(pkgs, id) {
+        return ['Newer than in Stable'].concat(pkgs.map(function(p) { return p.name + ' ' + p.installed + ', stable: ' + p.stable; }),
+            (pkgs.length === 1 ? 'Stays' : 'They stay') + ' until Stable catches up',
+            'To return to Stable, open ' + (getService(id) || getService('entware-care')).label).join('\n');
     }
 
     /**
@@ -597,6 +619,8 @@ window.EW = (function() {
 
     /**
      * Red count of available updates after the text of an element, 0 removes it.
+     * Without updates: gray count of packages newer than in Stable, only for
+     * one service. It is not a call to action, so the total does not have it.
      * Touches the DOM only on change (the stock page has MutationObservers).
      * @param {Object} data - entware-care status response
      * @param {string} [id] - service ID, omit for all updates
@@ -604,8 +628,10 @@ window.EW = (function() {
     function setServiceCount(el, data, id) {
         if (!el) return;
         var n = updatesFor(data, id).length, old = el.querySelector('.ew-count-anchor');
-        var tip = n ? escapeHtml(updatesTip(data, id)) : '';
-        var html = n ? '<span class="ew-count-anchor"><span class="ew-count" role="img" data-ew-tip="' + tip + '" aria-label="' + tip + '">' +
+        var ahead = n || !id ? [] : aheadFor(data, id).filter(function(p) { return p.action === 'back'; });
+        var tip = n ? escapeHtml(updatesTip(data, id)) : (ahead.length ? escapeHtml(_aheadTip(ahead, id)) : '');
+        n = n || ahead.length;
+        var html = n ? '<span class="ew-count-anchor"><span class="ew-count' + (ahead.length ? ' ew-count--ahead' : '') + '" role="img" data-ew-tip="' + tip + '" aria-label="' + tip + '">' +
             (n > 99 ? '99+' : n) + '</span></span>' : '';
         if ((el._ewCount || '') === html && !!old === !!html) return;
         el._ewCount = html;
@@ -831,6 +857,7 @@ window.EW = (function() {
         checksSummary: checksSummary,
         customBadge: customBadge,
         updatesFor: updatesFor,
+        aheadFor: aheadFor,
         packageOwner: _packageOwner,
         setServiceCount: setServiceCount,
         formatUptimeStock: formatUptimeStock,

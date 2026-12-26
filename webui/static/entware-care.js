@@ -5,7 +5,7 @@
 
 var CARE_ID = 'entware-care';
 var CARE_API = '/api/entware-care/';
-var CARE_BACK = 'downgrade';    // target of the return to stable versions
+var CARE_BACK = 'downgrade';    // target of the return to stable versions: all, or followed by package names
 var CARE_FAST_POLL = 2000;      // while a job is running
 var CARE_RECONNECT_MAX = 180000; // longer silence during a job = real failure
 
@@ -19,7 +19,7 @@ var CARE_STEPS = [
 
 var _care = {
     data: null,         // last status response
-    confirm: null,      // place waiting for confirmation: "group:<id>" or "card:<service>"
+    confirm: null,      // waiting for confirmation: "group:<id>", "card:<service>" or "back:<packages>"
     notice: null,       // short message: { place, kind, title, text }
     noticeTimer: null,
     // Requested, not in the status yet: target ('' = check) -> true while the
@@ -53,7 +53,7 @@ function careConnectionLost() {
     return waiting;
 }
 
-/** Red counts on the tabs. */
+/** Counts on the tabs: red = updates, gray = newer than in Stable. */
 function careShowCounts(data) {
     EW.SERVICE_APIS.forEach(function(svc) {
         EW.setServiceCount(document.querySelector('#tab-' + svc.id + ' .ndw-tabs__tab__label'), data, svc.id);
@@ -135,11 +135,17 @@ function careUpdate(place) {
         ? EW.updatesFor(_care.data, id).map(function(p) { return p.name; }).join(' ') : id;
     _care.confirm = null;
     if (!target) return;
+    var back = place.indexOf('back:') === 0 ? target : '';
     if (target === CARE_BACK) place = 'group:kee';   // its messages are shown there
+    if (back) {
+        var owner = EW.packageOwner(back.split(' ')[0]);
+        place = owner === CARE_ID ? 'group:kee' : 'card:' + owner;
+        target = CARE_BACK + ' ' + back;
+    }
     if (_care.notice && _care.notice.place === place) careNotice();
     _care.sent[target] = true;
     renderCare();
-    (target === CARE_BACK ? carePost(CARE_BACK) : carePost('update', { target: target })).then(function() { _care.sent[target] = false; carePoller.start(); }).catch(function(err) {
+    (_careIsBack(target) ? carePost(CARE_BACK, back ? { target: back } : null) : carePost('update', { target: target })).then(function() { _care.sent[target] = false; carePoller.start(); }).catch(function(err) {
         delete _care.sent[target];
         careNotice(place, 'error', 'Could not start', err.message);
     });
@@ -218,23 +224,36 @@ function _careJobBanner(job) {
     }
     if (!job.target && job.step === 'check') return _careBanner('busy', 'Checking for updates\u2026', '', { spin: true });
     if (job.step === 'rollback') return _careBanner('caution', 'Restoring previous versions\u2026', job.message, { spin: true });
-    if (job.target === CARE_BACK) return _careBanner('busy', 'Returning to stable versions\u2026', '', { extra: _careProgress(job) });
-    var packages = _careIsGroup(job.target) ? '' : ' ' + job.target.split(' ').join(', ');
+    var packages = _careNames(job.target);
+    if (_careIsBack(job.target)) return _careBanner('busy', 'Returning to stable versions' + (packages && ': ' + packages) + '\u2026', '', { extra: _careProgress(job) });
+    if (packages) packages = ' ' + packages;
     return _careBanner('busy', 'Updating' + packages + '\u2026', '', { extra: _careProgress(job) });
 }
 
 /** Result of an update. Stays until closed or solved: an update may fail at night. */
 function _careResultBanner(res) {
-    var names = !res.target || _careIsGroup(res.target) ? '' : ': ' + res.target.split(' ').join(', ');
+    var names = _careNames(res.target), back = _careIsBack(res.target);
+    if (names) names = ': ' + names;
     var opts = res.closable ? { close: 'dismiss:' + res.target } : {};
-    if (res.state === 'rolled_back') return _careBanner('caution', (res.target === CARE_BACK ? 'Return to stable failed' : 'Update failed') + names, res.message, opts);
-    if (res.state === 'not_started') return _careBanner('caution', (res.target === CARE_BACK ? 'Not returned to stable' : 'Not updated') + names, res.message, opts);
+    if (res.state === 'rolled_back') return _careBanner('caution', (back ? 'Return to stable failed' : 'Update failed') + names, res.message, opts);
+    if (res.state === 'not_started') return _careBanner('caution', (back ? 'Not returned to stable' : 'Not updated') + names, res.message, opts);
     if (res.state === 'failed') return _careBanner('error', 'Needs your attention' + names, res.message, opts);
     return '';
 }
 
 function _careIsGroup(target) {
     return target === 'kee' || target === 'entware' || target === 'core' || target === CARE_BACK;
+}
+
+/** Is it a return to stable versions, not an update? */
+function _careIsBack(target) {
+    return !!target && target.split(' ')[0] === CARE_BACK;
+}
+
+/** Package names of a target, "a, b". Empty for a group. */
+function _careNames(target) {
+    if (!target || _careIsGroup(target)) return '';
+    return target.split(' ').slice(_careIsBack(target) ? 1 : 0).join(', ');
 }
 
 /**
@@ -244,10 +263,11 @@ function _careIsGroup(target) {
  */
 function _careIsHere(place, target) {
     if (!target) return false;
-    var id = place.substring(place.indexOf(':') + 1), first = target.split(' ')[0];
+    var id = place.substring(place.indexOf(':') + 1), first = _careNames(target).split(', ')[0];
     if (place.indexOf('group:') === 0) {
         return target === id || (target === CARE_BACK && id === 'kee') || (!_careIsGroup(target) && (_care.groupOf[first] || 'kee') === id);
     }
+    if (target === CARE_BACK) return EW.aheadFor(_care.data, id).some(function(p) { return p.action === 'back'; });
     return _careIsGroup(target) ? target === 'kee' && EW.updatesFor(_care.data, id).length > 0
         : EW.packageOwner(first) === id;
 }
@@ -270,7 +290,7 @@ function _carePlace(place) {
     (data.queue || []).filter(here).forEach(function(t) {
         if (careJobRunning() && data.job.target === t) return;
         mine(t);
-        html += _careBanner('wait', (_careIsGroup(t) ? 'Waiting' : 'Waiting: ' + t.split(' ').join(', ')),
+        html += _careBanner('wait', (_careIsGroup(t) ? 'Waiting' : 'Waiting: ' + _careNames(t)),
             'Starts after the current update.', { close: 'dismiss:' + t });
     });
     Object.keys(_care.sent).filter(here).forEach(function(t) {
@@ -297,22 +317,96 @@ function _careConfirm(place, pkgs, warning) {
         _careBtn('cancel', 'Cancel') + '</div></div>';
 }
 
+/**
+ * One field for the Summary tab: how many packages can be updated, returned to
+ * Stable, or have to stay. Entware Care counts all packages, the others their own.
+ */
+function _careSummary(id) {
+    var pkgs = EW.updatesFor(_care.data, id), ahead = EW.aheadFor(_care.data, id);
+    var names = _careReturning(ahead);
+    var stays = function(p) { return _careStays(p, names); };
+    var back = ahead.filter(function(p) { return !stays(p); }), kept = ahead.filter(stays);
+    var parts = [], tip = [];
+    if (pkgs.length) {
+        parts.push(pkgs.length + (pkgs.length === 1 ? ' update' : ' updates'));
+        tip.push('Updates:');
+        pkgs.slice(0, 5).forEach(function(p) { tip.push(p.name + ' ' + p.from + ' \u2192 ' + p.to); });
+        if (pkgs.length > 5) tip.push('and ' + (pkgs.length - 5) + ' more');
+    }
+    if (back.length) {
+        parts.push(back.length + (back.length === 1 ? ' downgrade' : ' downgrades'));
+        tip.push('Newer than in Stable, can return:');
+        back.forEach(function(p) { tip.push(p.name + ' ' + p.installed + ' \u2192 ' + p.stable); });
+    }
+    if (kept.length) {
+        parts.push(kept.length + ' skipped');
+        tip.push('Newer than in Stable, stay as they are:');
+        kept.forEach(function(p) { tip.push(p.name + ' ' + p.installed + ': ' + stays(p)); });
+    }
+    if (!parts.length) return '';
+    return '<div class="ew-update-note__sum"><div class="ew-detail-label">Packages</div><div class="ew-detail-value">' +
+        '<span data-ew-tip="' + EW.escapeHtml(tip.join('\n')) + '">' + parts.join(', ') + '</span></div></div>';
+}
+
 /** Update block on the card of a service: versions and button, then progress and result. */
 function _careServiceNote(id) {
     var place = 'card:' + id, pkgs = EW.updatesFor(_care.data, id), now = _carePlace(place);
-    if (now.own || !pkgs.length) return now.html;
+    if (now.own) return now.html;
+    var ahead = _careServiceAhead(id);
+    if (!pkgs.length && !ahead) return now.html;
+    var open = now.html + _careSummary(id) + '<div class="ew-update-note__full">';
+    if (!pkgs.length) return open + ahead + '</div>';
     var html = '<div class="ew-update-note__row"><span>Update available: ' + pkgs.map(function(p) {
         return EW.escapeHtml(p.name + ' ' + p.from + ' \u2192 ' + p.to);
     }).join(', ') + '</span>';
-    if (_care.confirm === place) return now.html + html + '</div>' + _careConfirm(place, pkgs);
-    return now.html + html + _careBtn('ask:' + place, _careCount('Update', pkgs), { primary: true }) + '</div>';
+    if (_care.confirm === place) html += '</div>' + _careConfirm(place, pkgs);
+    else html += _careBtn('ask:' + place, _careCount('Update', pkgs), { primary: true }) + '</div>';
+    return open + html + ahead + '</div>';
+}
+
+/** Names of the packages that would return to Stable together. */
+function _careReturning(list) {
+    return list.filter(function(p) { return p.action === 'back'; }).map(function(p) { return p.name; });
+}
+
+/** Why a package cannot return to Stable without the others. Empty: it can. */
+function _careStays(p, together) {
+    if (!p.stable) return 'Not in Stable yet';
+    var users = (p.needed_by || '').split(', ').filter(function(n) { return n && together.indexOf(n) === -1; });
+    if (users.length) return 'Cannot return: needed by ' + users.join(', ');
+    return p.action === 'back' ? '' : 'Cannot return: pinned or needed by other packages';
+}
+
+/** The same card, packages that are newer than in Stable: versions and the way back. */
+function _careServiceAhead(id) {
+    var list = EW.aheadFor(_care.data, id);
+    if (!list.length) return '';
+    var names = _careReturning(list);
+    // entware-care before 0.5.0 has no needed_by and can only return everything
+    var back = list.filter(function(p) { return 'needed_by' in p && !_careStays(p, names); });
+    var place = 'back:' + back.map(function(p) { return p.name; }).join(' ');
+    var asking = back.length && _care.confirm === place;
+    return '<div class="ew-update-note__row"><span class="ew-care-note">Newer than in Stable: ' + list.map(function(p) {
+        var why = _careStays(p, names);
+        return EW.escapeHtml(p.name + ' ' + p.installed + (p.stable ? ', stable: ' + p.stable : '') + (why ? ' (' + why + ')' : ''));
+    }).join('; ') + '</span>' + (back.length && !asking ? _careBtn('ask:' + place, _careCount('Return to stable', back)) : '') + '</div>' +
+        (asking ? _careConfirmBack(place, back) : '');
+}
+
+/** Question before a return to stable versions. */
+function _careConfirmBack(place, pkgs) {
+    return '<div class="ew-care-confirm"><div>' + (pkgs.length > 1 ? 'Older versions' : 'The older version') + ' will be installed and services restarted. Internet and DNS may drop for a minute. ' +
+        'Older versions may not know your newest settings. If something stops working, the current versions are restored automatically.' +
+        (pkgs.some(function(p) { return p.name === 'webui'; }) ? ' WebUI will be older too, and this page may look different.' : '') + '</div>' +
+        '<div class="ew-care-actions">' + _careBtn('update:' + place, _careCount('Return now', pkgs), { primary: true }) +
+        _careBtn('cancel', 'Cancel') + '</div></div>';
 }
 
 function renderServiceNotes() {
     EW.SERVICE_APIS.forEach(function(svc) {
         var note = document.getElementById('update-' + svc.id);
         if (!note) return;
-        var html = _careServiceNote(svc.id);
+        var html = svc.id === CARE_ID ? _careSummary(svc.id) : _careServiceNote(svc.id);
         if (note._html === html) return;
         note._html = html;
         note.innerHTML = html;
@@ -328,19 +422,16 @@ function _careAhead(busy) {
     var html = '<div class="ew-care-group__head ew-care-ahead"><div class="ew-care-note">Newer than in Stable: ' + list.length +
         '. These versions stay until Stable catches up.</div>' +
         (back.length && !asking && !busy ? _careBtn('ask:' + place, _careCount('Return to stable', back)) : '') + '</div>';
-    if (asking) {
-        html += '<div class="ew-care-confirm"><div>Older versions will be installed and services restarted. Internet and DNS may drop for a minute. ' +
-            'Older versions may not know your newest settings. If something stops working, the current versions are restored automatically.' +
-            (back.some(function(p) { return p.name === 'webui'; }) ? ' WebUI will be older too, and this card may look different.' : '') + '</div>' +
-            '<div class="ew-care-actions">' + _careBtn('update:' + place, _careCount('Return now', back), { primary: true }) +
-            _careBtn('cancel', 'Cancel') + '</div></div>';
-    }
+    if (asking) html += _careConfirmBack(place, back);
     html += '<ul class="ew-care-list">';
     list.forEach(function(p) {
+        // Packages without their own card have their button here
+        var one = 'back:' + p.name, alone = back.length > 1 && EW.packageOwner(p.name) === CARE_ID && 'needed_by' in p && !_careStays(p, [p.name]);
         html += '<li><span class="ew-care-list__name">' + EW.escapeHtml(p.name) + '</span>' +
             '<span class="ew-care-list__ver">' + EW.escapeHtml(p.installed) + (p.stable ? ', stable: ' + EW.escapeHtml(p.stable) : '') + '</span>' +
-            (p.action === 'back' ? '' : '<span class="ew-care-note">' +
-                (p.stable ? 'Cannot return: pinned or needed by other packages' : 'Not in Stable yet') + '</span>') + '</li>';
+            (p.action === 'back' ? '' : '<span class="ew-care-note">' + EW.escapeHtml(_careStays(p, [])) + '</span>') +
+            (!alone || busy ? '' : '<div class="ew-care-list__more">' +
+                (_care.confirm === one ? _careConfirmBack(one, [p]) : _careBtn('ask:' + one, 'Return only this one')) + '</div>') + '</li>';
     });
     return html + '</ul>';
 }

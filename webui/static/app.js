@@ -514,7 +514,7 @@ function buildUI() {
                         '<div class="ew-skeleton ew-skeleton--medium"></div>' +
                     '</div>' +
                 '</div></div>' +
-                (svc.id === CARE_ID ? '' : '<div class="ew-update-note" id="update-' + svc.id + '"></div>') +
+                '<div class="ew-update-note' + (svc.id === CARE_ID ? ' ew-update-note--care' : '') + '" id="update-' + svc.id + '"></div>' +
                 '<div id="details-' + svc.id + '" class="ew-details-grid">' +
                     (function() {
                         var s='', n=getSkeletonCount(svc.id), highCount=(SUMMARY_KEYS[svc.id]||[]).length||3;

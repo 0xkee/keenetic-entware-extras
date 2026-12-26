@@ -291,7 +291,7 @@ end
 -- entware-care: actions with a JSON body. POST only, even to look at settings:
 -- they may hold passwords, and GET requests are not authenticated.
 --   update, dismiss  {"target":"entware"} or {"target":"geo-split aggregate6"}
---   downgrade        no body: return to the versions of the stable channel
+--   downgrade        {"target":"webui"}, no body = all: return to the versions of the stable channel
 --   configs          {"action":"diff|keep|merge","file":"/opt/...","changes":"1,3","sum":"..."}
 local care_action = uri:match("^/api/entware%-care/(%l+)$")
 if care_action == "update" or care_action == "dismiss" or care_action == "downgrade" or care_action == "configs" then
@@ -312,12 +312,12 @@ if care_action == "update" or care_action == "dismiss" or care_action == "downgr
         if file and (action == "diff" or action == "keep" or action == "merge") then
             args = action .. ' "' .. file .. '" "' .. changes .. '" "' .. sum .. '"'
         end
-    elseif care_action == "downgrade" then
+    elseif care_action == "downgrade" and body == "" then
         args = "--background"
     else
         local target = body:match('"target"%s*:%s*"(%w[%w%.%+_ %-]*)"')
         if target and not target:find(" %-") then
-            args = target .. (care_action == "update" and " --background" or "")
+            args = target .. (care_action == "dismiss" and "" or " --background")
         end
     end
     if not args then

@@ -170,8 +170,10 @@ function setDetails(id, data) {
             valHtml = '<a class="ew-version-badge" href="https://github.com/0xkee/keenetic-entware-extras" target="_blank" rel="noopener" data-tooltip="Open project page on GitHub">' + EW.escapeHtml(e.value) + '</a>';
         }
 
-        // Backend dates like "3 h ago (5)" stay on one line
-        if (id === 'entware-care' && !e.updateAction && e.label !== 'Version') valHtml = '<span class="ew-nowrap">' + valHtml + '</span>';
+        // Texts like "3 h ago, 5 packages" may break only after a comma
+        if (id === 'entware-care' && !e.updateAction && e.label !== 'Version') {
+            valHtml = '<span class="ew-nowrap">' + valHtml.split(', ').join(',</span> <span class="ew-nowrap">') + '</span>';
+        }
         var isNumericOnly = /^\d[\d,.]*[KMG]?[Bb]?$/.test(e.value.trim());
         var numClass = isNumericOnly ? ' ew-detail-value--numeric' : '';
         var updateBtn = EW.renderUpdateBtn(e);

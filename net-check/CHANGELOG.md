@@ -5,6 +5,14 @@ All notable changes to `net-check` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.2.17] - 2026-12-26
+
+### Fixed
+- `status.sh`: a few lost ping packets no longer mark a working tunnel as unreachable. The ping is repeated every second until the first reply, for up to `PROBE_TIMEOUT` + 3 seconds. A false failure also stopped automatic updates of `entware-care`
+
+### Changed
+- `status.sh`: interfaces are pinged in parallel, so several dead tunnels do not slow the status down
+
 ## [0.2.16] - 2026-12-25
 
 ### Changed

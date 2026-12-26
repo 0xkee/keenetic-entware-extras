@@ -47,23 +47,29 @@ check_interfaces() {
   fi
 }
 
+# Ping through every WAN interface in parallel. A tunnel may lose several
+# packets in a row and still work: with -w, ping sends one packet a second and
+# stops at the first reply. No reply at all = unreachable.
 # Sets: _ck_ping_results (iface:latency_ms per line)
 check_ping() {
   _ck_ping_results=""
-  local iface ping_out latency
+  local iface replies latency
+  replies=$(
+    for iface in $_ck_ifaces; do
+      ping -I "$iface" -c 1 -w $((PROBE_TIMEOUT + 3)) "$CONNECTIVITY_TARGET" 2>/dev/null | \
+        sed -n "s/.*time=\([0-9.]*\).*/${iface} \1/p" &
+    done
+    wait
+  )
   for iface in $_ck_ifaces; do
-    ping_out=$(ping -I "$iface" -c 1 -W "$PROBE_TIMEOUT" "$CONNECTIVITY_TARGET" 2>/dev/null | \
-      sed -n 's/.*time=\([0-9.]*\).*/\1/p') || ping_out=""
-    if [ -n "$ping_out" ]; then
-      latency=$(printf '%.0f' "$ping_out" 2>/dev/null || printf '%s' "$ping_out")
-      _ck_ping_results="${_ck_ping_results}${iface}:${latency}
-"
-    else
-      _ck_ping_results="${_ck_ping_results}${iface}:—
-"
+    latency=$(printf '%s\n' "$replies" | awk -v i="$iface" '$1 == i { printf "%.0f", $2; exit }')
+    if [ -z "$latency" ]; then
+      latency="—"
       STATUS_OK=1
       _FAIL_REASONS="${_FAIL_REASONS:+${_FAIL_REASONS}, }${iface} unreachable"
     fi
+    _ck_ping_results="${_ck_ping_results}${iface}:${latency}
+"
   done
 }
 

@@ -1,5 +1,5 @@
 Package: net-check
-Version: 0.2.16
+Version: 0.2.17
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.21.1), curl, bind-dig, iputils-ping

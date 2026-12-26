@@ -7,6 +7,11 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-26
+
+### Added
+- Entware Care settings: **Nothing, only check** in Install Automatically, the default choice (needs `entware-care` 0.3.0)
+
 ## [0.45.0] - 2026-12-26
 
 ### Added

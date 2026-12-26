@@ -209,7 +209,7 @@ function M.write(svc_id, body)
     if values.AUTO_EVERY_DAYS and (not values.AUTO_EVERY_DAYS:match("^[1-9]%d?%d?$") or tonumber(values.AUTO_EVERY_DAYS) > 365) then
         return '{"ok":false,"error":"invalid AUTO_EVERY_DAYS (must be 1-365)"}'
     end
-    if values.AUTO_GROUPS and not ({ ["kee"] = true, ["kee entware"] = true, ["kee entware core"] = true })[values.AUTO_GROUPS] then
+    if values.AUTO_GROUPS and not ({ [""] = true, ["kee"] = true, ["kee entware"] = true, ["kee entware core"] = true })[values.AUTO_GROUPS] then
         return '{"ok":false,"error":"invalid AUTO_GROUPS"}'
     end
 

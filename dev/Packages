@@ -70,7 +70,7 @@ MD5sum: 536697ea1846a2e1754e4d6d94af2a42
 SHA256sum: 9ca71f8822dedb52dd19dceebe3bc6d3ac3de6261eb6ab0d4b2b6c95d2259dd5
 
 Package: net-check
-Version: 0.2.16
+Version: 0.2.17
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.21.1), curl, bind-dig, iputils-ping
@@ -82,10 +82,10 @@ Description: Network connectivity diagnostics and degradation control.
  (delay, jitter, loss metrics per WAN path).
 Section: net
 Priority: optional
-Filename: net-check_0.2.16_all.ipk
-Size: 96743
-MD5sum: df0482eb89b4d2b4bb83c08dff656a0b
-SHA256sum: 8fcbe470bba09f38dd80ab310144ef9b38f3df9b9db8b86be983b37d905f4fec
+Filename: net-check_0.2.17_all.ipk
+Size: 97020
+MD5sum: 8f5c20ab36d894c1b0b5329037693200
+SHA256sum: c9402c4ddb305e8bc2c78fb33c0473d20b2b87715132869c803e8f95f5cdf907
 
 Package: smartdns-geo-conf
 Version: 0.16.0

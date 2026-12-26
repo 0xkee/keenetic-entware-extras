@@ -412,7 +412,7 @@ nginx-webui status: ✓ Alive
 | Порт 8080 не отвечает | nginx не запущен | `S80nginx-webui start` |
 | 502 Bad Gateway на `/` | Stock httpd (:80) недоступен | Проверить, что Keenetic httpd работает |
 | API возвращает ошибку | Lua-модуль не загружен | `opkg install nginx-mod-lua` + restart |
-| Stock UI не патчится | Архитектура бандла не распознана | `S80nginx-webui reload` после обновления прошивки; проверить `logread -e ew-patch`. Обычный rename enum обрабатывается автоматически; если изменилась архитектура Angular — нужна новая family |
+| Stock UI не патчится | Архитектура бандла не распознана | Нажать кнопку пересборки у Patch Set в карточке WebUI или выполнить `/opt/etc/init.d/S80nginx-webui rebuild`; проверить `logread -e ew-patch`. Обычный rename enum обрабатывается автоматически; если изменилась архитектура Angular — нужна новая family |
 | Route Check: «timeout» | DNS-резолвер не отвечает | Проверить SmartDNS: `dig ya.ru @127.0.0.1 -p 6053` |
 | Карточка показывает «Stale» | Временная потеря связи с API | Подождать 30с (stale-while-revalidate), обновится автоматически |
 

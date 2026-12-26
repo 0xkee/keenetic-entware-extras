@@ -6,6 +6,8 @@ set -eu
 rm -f /opt/etc/logrotate.d/nginx-webui
 rm -f /opt/var/run/nginx-webui.pid
 rm -f /opt/keenetic-entware-extras/webui/config/listen.conf
+# Patched UI cache: keep it on upgrade, it is reused if the patches are the same
+[ "${PKG_UPGRADE:-0}" = "1" ] || rm -rf /opt/keenetic-entware-extras/webui/htdocs-cache
 # Don't delete logs — user might want to inspect them
 
 # Re-enable stock Entware nginx (was disabled by postinst to avoid port conflict).

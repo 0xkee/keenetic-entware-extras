@@ -42,7 +42,7 @@ Automatically performs: nginx-webui stop, htdocs-cache removal, init script and 
 
 ## Architecture
 
-A separate nginx instance on port `:8080`, independent of stock Keenetic httpd (:80). Stock UI is patched in tmpfs on start/reload — no modification of original files.
+A separate nginx instance on port `:8080`, independent of stock Keenetic httpd (:80). A patched copy of the stock UI is kept in `webui/htdocs-cache/` — no modification of original files.
 
 ```
 Browser → nginx :8080
@@ -55,7 +55,7 @@ Browser → nginx :8080
 
 ### Stock UI patching
 
-On `start` or `reload`, script `patch-stock-ui.sh`:
+On `start` (if there is no valid cached result) or `reload`, script `patch-stock-ui.sh`:
 
 1. Copies only bundle files (`index.html`, `main-*.js`, `polyfills-*.js`, `styles-*.css`) from `/usr/share/htdocs_/` → `webui/htdocs-cache/`
 2. Patches `index.html` — injects `<script>` and `<link>` tags (`inject.js`, `inject.css`)
@@ -63,8 +63,10 @@ On `start` or `reload`, script `patch-stock-ui.sh`:
 4. Sources `patches/families/<family>.sh` and applies patches with the runtime-detected enum
 5. On any patch failure: rolls back to clean stock bundle
 6. Pre-compresses bundles with gzip for `gzip_static`
-7. Writes `webui/htdocs-cache/.patch-state` for `status.sh`
+7. Writes `webui/htdocs-cache/.patch-state` for `status.sh` and `.cache-key` (checksum of the stock bundles and patches)
 8. nginx serves patched files from htdocs-cache/, unpatched files via `@stock` fallback from flash
+
+The result is reused on the next start while the stock bundles and the patches are the same; only `index.html` is rewritten, because it depends on the settings. To rebuild it by hand, use the button next to Patch Set in the WebUI card, or `S80nginx-webui rebuild`.
 
 **Auto-detection** — the script greps the stock bundle for `Xx={INTERNET:"INTERNET"` (the DashboardSection enum definition), then detects the patch **family** from architecture markers:
 
@@ -83,10 +85,11 @@ Enum renames (minifier changes) are handled automatically — no package update 
 
 | Command | Action |
 |---------|--------|
-| `start` | Patches stock UI (`patch-stock-ui.sh`) + starts nginx-webui |
-| `stop` | Stops nginx-webui + removes `webui/htdocs-cache` |
+| `start` | Patches stock UI (`patch-stock-ui.sh`, cached) + starts nginx-webui |
+| `stop` | Stops nginx-webui (the patched UI is kept) |
 | `restart` | `stop` + `start` |
-| `reload` | Re-patch + `nginx -s reload` (for updates after firmware upgrade) |
+| `reload` | Force re-patch + `nginx -s reload` |
+| `rebuild` | Force re-patch only, nginx is not touched (same as the button in the WebUI card) |
 | `check` / `status` | Check status (running/not running) |
 
 Detailed diagnostics:

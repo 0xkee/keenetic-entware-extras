@@ -23,7 +23,8 @@ window.EW = (function() {
         'geo_zone':       '/api/geo-split/update-subnets',
         'domain_sources': '/api/geo-split/update-domains',
         'smartdns:cache': { url: '/api/smartdns/flush-cache', tooltip: 'Flush DNS Cache' },
-        'webui:cache':    { url: '/api/webui/flush-cache', tooltip: 'Flush UI Cache' }
+        'webui:cache':    { url: '/api/webui/flush-cache', tooltip: 'Flush UI Cache' },
+        'webui:patch_set': { url: '/api/webui/rebuild-ui', tooltip: 'Rebuild patched UI' }
     };
 
     /** Detail keys whose string values contain Linux device names.
@@ -592,7 +593,7 @@ window.EW = (function() {
         }
 
         // Multiline splitting for addresses/ports/providers
-        if (e.value.indexOf(' ') !== -1 && !e.isTimer && (e.value.indexOf(':') !== -1 || /_providers?$/.test(e.key))) {
+        if (e.value.indexOf(' ') !== -1 && !e.isTimer && e.key !== 'patch_built' && (e.value.indexOf(':') !== -1 || /_providers?$/.test(e.key))) {
             return e.value.split(' ').map(function(s) { return escapeHtml(s); }).join('<br>');
         }
 
@@ -607,7 +608,9 @@ window.EW = (function() {
     function renderUpdateBtn(e) {
         if (!e.updateAction) return '';
         var tooltip = e.updateTooltip || 'Force Reload';
-        return ' <button class="ew-update-btn" data-action="' + e.updateAction + '" data-tooltip="' + escapeHtml(tooltip) + '">' +
+        // Background job reported by status.sh: keep spinning until it is over
+        var busy = e.value === 'rebuilding...';
+        return ' <button class="ew-update-btn' + (busy ? ' ew-update-btn--spinning" disabled' : '"') + ' data-action="' + e.updateAction + '" data-tooltip="' + escapeHtml(tooltip) + '">' +
             '<svg class="ndw-svg-icon svg-restart-dims" style="width:14px;height:14px;fill:currentColor"><use href="/assets/sprite/sprite.svg#restart"></use></svg></button>';
     }
 

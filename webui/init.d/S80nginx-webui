@@ -98,7 +98,7 @@ start() {
     rm -f "$PIDFILE"
     # Ensure port 8080 is free (handles orphaned nginx after --force-reinstall)
     kill_port_holders
-    # Patch stock UI into tmpfs
+    # Patch stock UI (reuses the cached result if nothing changed)
     "$PATCH"
     # nginx.conf is a conffile: a user-modified copy from <0.40.0 may still
     # set worker_processes — passing -g too would fail ("duplicate").
@@ -139,8 +139,6 @@ stop() {
     # Kill any orphaned processes still holding port 8080
     kill_port_holders
     rm -f "$PIDFILE"
-    # Clean up patched UI cache (htdocs-cache in project dir)
-    rm -rf "$INSTALL_DIR/htdocs-cache"
 }
 
 case "${1:-}" in
@@ -157,9 +155,14 @@ case "${1:-}" in
         ;;
     reload)
         # Re-patch stock UI and reload nginx
-        "$PATCH"
+        "$PATCH" --force
         $NGINX -c "$CONF" -s reload 2>&1
         echo "$DESC reloaded."
+        ;;
+    rebuild)
+        # Force re-patch only (same as the button in the WebUI card);
+        # nginx picks up the new files itself and may be stopped
+        "$PATCH" --force
         ;;
     enable)
         ln -sf "$INSTALL_DIR/init.d/$(basename "$0")" "/opt/etc/init.d/$(basename "$0")"
@@ -167,6 +170,8 @@ case "${1:-}" in
         ;;
     disable)
         stop
+        # Not needed while disabled: free ~4 MB of flash
+        rm -rf "$INSTALL_DIR/htdocs-cache"
         rm -f "/opt/etc/init.d/$(basename "$0")"
         echo "nginx-webui disabled (persistent until 'enable')"
         ;;
@@ -176,7 +181,7 @@ case "${1:-}" in
         stop; start
         ;;
     *)
-        echo "Usage: $0 {start|stop|restart|check|status|reload|enable|disable|update-listen}"
+        echo "Usage: $0 {start|stop|restart|check|status|reload|rebuild|enable|disable|update-listen}"
         exit 1
         ;;
 esac

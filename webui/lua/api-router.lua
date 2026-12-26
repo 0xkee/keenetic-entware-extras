@@ -54,6 +54,9 @@ local action_routes = {
     ["/api/geo-split/update-domains"]  = "(" .. base .. "/geo-split/scripts/update-domains.sh --force >/dev/null 2>&1 &)",
     -- Cache flush (smartdns: stop daemon, delete persistent cache, restart)
     ["/api/smartdns/flush-cache"]      = base .. "/smartdns-geo-conf/init.d/S37smartdns-conf flush-cache 2>&1",
+    -- Rebuild the patched stock UI (up to a minute on MIPS → background).
+    -- Inherited nginx sockets are closed, as in the webui restart (api-config.lua).
+    ["/api/webui/rebuild-ui"]          = "(exec 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&- 10>&- 11>&- 12>&- 13>&- 14>&- 15>&-; " .. base .. "/webui/scripts/patch-stock-ui.sh --force >/dev/null 2>&1 &)",
 }
 
 -- Lua-computed routes: cached JSON endpoints

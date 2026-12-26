@@ -1,6 +1,10 @@
 #!/opt/bin/sh
 # patch-stock-ui.sh -- copy stock UI bundles and apply auto-detected patches.
-# Called by S80nginx-webui before starting nginx.
+# Called by S80nginx-webui before starting nginx, and by the WebUI rebuild button.
+# Usage: patch-stock-ui.sh [--force]
+#   The result is kept between restarts and reused while the stock bundles, this
+#   script and the patches are the same (compared by content: beta firmwares
+#   share one version title). --force rebuilds it anyway.
 # Result: webui/htdocs-cache/ with patched index.html + main-*.js bundle + .gz.
 # Unpatched files served by nginx @stock fallback from /usr/share/htdocs_.
 #
@@ -30,25 +34,107 @@ _CONFIG_DIR="$PROJECT_DIR/webui/config"
 # shellcheck source=/dev/null
 . "$PROJECT_DIR/lib/common.sh"
 
-HTDOCS="/usr/share/htdocs_"
-CACHE="$PROJECT_DIR/webui/htdocs-cache"
+HTDOCS="${_HTDOCS:-/usr/share/htdocs_}"          # env override: tests
+LIVE="$PROJECT_DIR/webui/htdocs-cache"           # served by nginx
+CACHE="$LIVE.new"                                # built here, then swapped in
+LOCK="${_PATCH_LOCK:-/tmp/kee-webui-patch.lock}" # PID of the running build (see status.sh)
+FORCE=false
+[ "${1:-}" = "--force" ] && FORCE=true
 
 log() { logger -t "ew-patch" "$*"; printf "%s\n" "$*"; }
 
-# Clean up partial cache on unexpected error
-cleanup() { [ -d "$CACHE" ] && rm -rf "$CACHE"; }
-trap cleanup EXIT
+# -- Cache helpers -----------------------------------------------------
+
+# Everything the patched bundles depend on, as one checksum.
+source_key() {
+    {
+        (cd "$HTDOCS" && md5sum main-*.js polyfills-*.js styles-*.css 2>/dev/null || true)
+        cat "$SCRIPT_DIR/patch-stock-ui.sh" "$PATCHES_DIR"/families/*.sh
+    } | md5sum | cut -d' ' -f1
+}
+
+# Names and sizes of the built bundles: detects files cut short by a power loss.
+# index.html is excluded, it is rewritten on every run.
+built_files() {
+    # shellcheck disable=SC2012  # fixed, simple names
+    ls -l "$1" 2>/dev/null | awk 'NF >= 9 && $NF !~ /^index/ {print $5, $NF}'
+}
+
+# Usage: cache_valid <key>
+cache_valid() {
+    [ -s "$LIVE/.patch-state" ] && [ -s "$LIVE/.cache-key" ] || return 1
+    [ "$(cat "$LIVE/.cache-key")" = "$1
+$(built_files "$LIVE")" ]
+}
+
+# Write the patched index.html to directory $1. Cheap and depends on the
+# settings, so it is not cached.
+patch_index() {
+    # Poll interval: config in seconds, JS timers in ms. Invalid value → default.
+    case "${DASH_POLL_INTERVAL_SEC:-}" in
+        ''|0*|*[!0-9]*) DASH_POLL_INTERVAL_SEC=30 ;;
+    esac
+    _POLL_MS=$((DASH_POLL_INTERVAL_SEC * 1000))
+
+    # Version-agnostic: </body> and </head> are stable
+    sed -e "s|</body>|<script>window.__ewConfig={injectSidebar:${INJECT_SIDEBAR:-0},pollInterval:${_POLL_MS}}</script><script src=\"/custom/shared.js\"></script><script src=\"/custom/detail-render.js\"></script><script src=\"/custom/inject-dashboard.js\"></script><script src=\"/custom/inject.js\"></script></body>|" \
+        -e 's|</head>|<link rel="stylesheet" href="/custom/inject.css"></head>|' \
+        "$HTDOCS/index.html" > "$1/index.html.tmp"
+
+    if ! grep -q 'inject.js' "$1/index.html.tmp"; then
+        rm -f "$1/index.html.tmp"
+        log "ERROR: inject.js not found in patched index.html"
+        exit 1
+    fi
+    mv -f "$1/index.html.tmp" "$1/index.html"
+}
+
+# Only one build at a time. A second --force has nothing to add and exits;
+# a service start waits, because it needs the result.
+take_lock() {
+    _waited=0
+    while ! (set -C; echo "$$" > "$LOCK") 2>/dev/null; do
+        _pid=$(cat "$LOCK" 2>/dev/null || true)
+        if [ -n "$_pid" ] && grep -q patch-stock-ui "/proc/$_pid/cmdline" 2>/dev/null \
+            && [ "$_waited" -lt 180 ]; then
+            if $FORCE; then
+                log "Rebuild is already running (PID $_pid)"
+                exit 0
+            fi
+            sleep 1
+            _waited=$((_waited + 1))
+        else
+            # Left by a killed build. An empty file may be a lock being written
+            [ -n "$_pid" ] || sleep 1
+            rm -f "$LOCK"
+        fi
+    done
+}
 
 # -- Pre-flight checks -------------------------------------------------
 [ -d "$HTDOCS" ] || { log "ERROR: stock htdocs not found: $HTDOCS"; exit 1; }
 [ -f "$HTDOCS/index.html" ] || { log "ERROR: index.html not found in $HTDOCS"; exit 1; }
+
+take_lock
+# Remove a partial build on any exit; the live cache stays as it was
+cleanup() { rm -rf "$CACHE"; rm -f "$LOCK"; }
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+KEY=$(source_key)
+VALID=false
+cache_valid "$KEY" && VALID=true
+
+# Build the patched bundles in $CACHE and swap them in.
+build_cache() {
+# A cache made from other sources is useless: free the space first
+$VALID || rm -rf "$LIVE"
 
 # -- Copy only patched/compressed bundles to cache (not full htdocs_) ---
 # Unpatched files (assets/, wizards/, ndm*.js etc.) served by nginx @stock
 # fallback directly from flash /usr/share/htdocs_ — saves ~4 MB I/O.
 rm -rf "$CACHE"
 mkdir -p "$CACHE"
-cp "$HTDOCS/index.html" "$CACHE/"
 for _src in "$HTDOCS"/main-*.js "$HTDOCS"/polyfills-*.js "$HTDOCS"/styles-*.css; do
     [ -f "$_src" ] && cp "$_src" "$CACHE/"
 done
@@ -69,20 +155,7 @@ done
 
 log "Firmware: JS=main-${JS_HASH}.js CSS=styles-${CSS_HASH}.css"
 
-# Poll interval: config in seconds, JS timers in ms. Invalid value → default.
-case "${DASH_POLL_INTERVAL_SEC:-}" in
-    ''|0*|*[!0-9]*) DASH_POLL_INTERVAL_SEC=30 ;;
-esac
-_POLL_MS=$((DASH_POLL_INTERVAL_SEC * 1000))
-
-# -- Patch index.html (version-agnostic: </body> and </head> stable) ---
-sed -i "s|</body>|<script>window.__ewConfig={injectSidebar:${INJECT_SIDEBAR:-0},pollInterval:${_POLL_MS}}</script><script src=\"/custom/shared.js\"></script><script src=\"/custom/detail-render.js\"></script><script src=\"/custom/inject-dashboard.js\"></script><script src=\"/custom/inject.js\"></script></body>|" "$CACHE/index.html"
-sed -i 's|</head>|<link rel="stylesheet" href="/custom/inject.css"></head>|' "$CACHE/index.html"
-
-if ! grep -q 'inject.js' "$CACHE/index.html"; then
-    log "ERROR: inject.js not found in patched index.html"
-    exit 1
-fi
+patch_index "$CACHE"
 
 # -- Auto-detect and apply bundle patches ------------------------------
 
@@ -172,12 +245,33 @@ fi
 # -f: overwrite existing .gz (safe for restart/reboot).
 
 # Stock UI: only large bundle files (main-*, polyfills-*, styles-*)
-GZ_COUNT=0
 for f in "$CACHE"/main-*.js "$CACHE"/polyfills-*.js "$CACHE"/styles-*.css; do
     [ -f "$f" ] || continue
     gzip -6 -k -f "$f"
     GZ_COUNT=$((GZ_COUNT + 1))
 done
+
+# -- Swap in -------------------------------------------------------------
+# The key goes last, after the data is on flash: a power loss in between
+# leaves a cache without a key, and it is rebuilt.
+sync
+{ echo "$KEY"; built_files "$CACHE"; } > "$CACHE/.cache-key"
+rm -rf "$LIVE"
+mv "$CACHE" "$LIVE"
+}
+
+GZ_COUNT=0
+if $VALID && ! $FORCE; then
+    patch_index "$LIVE"
+    # New firmware with the same bundles: update the version shown in the UI
+    FW_TITLE=$(fw_version)
+    if [ -n "$FW_TITLE" ] && ! grep -qxF "FW_VERSION=$FW_TITLE" "$LIVE/.patch-state"; then
+        sed -i "s|^FW_VERSION=.*|FW_VERSION=$FW_TITLE|" "$LIVE/.patch-state"
+    fi
+    log "Patched UI is up to date, using the cache"
+else
+    build_cache
+fi
 
 # Custom dashboard: JS/CSS/HTML in webui/static/.
 # .gz companions may already be shipped in the .ipk package (build-time
@@ -199,6 +293,3 @@ for f in "$STATIC_DIR"/*.js "$STATIC_DIR"/*.css "$STATIC_DIR"/*.html; do
     GZ_COUNT=$((GZ_COUNT + 1))
 done
 log "gzip_static: compressed $GZ_COUNT files ($GZ_STALE stale), $GZ_SHIPPED shipped"
-
-# Success: disable cleanup trap (keep cache)
-trap - EXIT

@@ -13,7 +13,7 @@
     var DETAILS_SKIP_KEYS = { uptime: 1, version: 1, pid: 1, background: 1 };
 
     /** Expected detail cell counts per service (skeleton placeholder sizing). */
-    var DASH_SKELETON_COUNTS = { 'geo-split': 16, 'smartdns': 10, 'smartdns-redirect': 8, 'webui': 9, 'sys-tune': 7 };
+    var DASH_SKELETON_COUNTS = { 'geo-split': 16, 'smartdns': 10, 'smartdns-redirect': 8, 'webui': 10, 'sys-tune': 7 };
 
     /** Fast polling interval after toggle / background update (ms). */
     var TOGGLE_FAST_POLL = 1000;

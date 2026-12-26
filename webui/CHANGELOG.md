@@ -5,6 +5,17 @@ All notable changes to `webui` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.43.0] - 2026-12-26
+
+### Added
+- **Rebuild button** next to Patch Set in the WebUI card: rebuilds the patched stock UI in the background and spins until it is done. Reload the page afterwards
+- `S80nginx-webui rebuild`: the same from the shell, works with nginx stopped too
+- `Patch Built` in the WebUI card and `Built` in `status.sh`: when the patched UI was built
+
+### Changed
+- The patched stock UI is kept between restarts and reboots, and rebuilt only when the firmware bundles or the patches change. They are compared by content, not by firmware version: beta firmwares share one version title. Start and saving WebUI settings are much faster on MIPS routers, with fewer writes to flash
+- The UI stays available during a rebuild: the new copy is built separately and then swapped in. `S80nginx-webui reload` always rebuilds; `disable` and package removal delete the copy
+
 ## [0.42.5] - 2026-12-26
 
 ### Fixed

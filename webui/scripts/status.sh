@@ -101,12 +101,24 @@ check_upstream() {
 # Check firmware patch state.
 # Reads $SCRIPT_DIR/../htdocs-cache/.patch-state written by patch-stock-ui.sh.
 # Sets: _ck_patch_set ("auto-signal"|"auto-setter"|""), _ck_patch_enum,
-#        _ck_fw_version, _ck_patch_ok ("true"|"false")
+#        _ck_fw_version, _ck_patch_ok ("true"|"false"), _ck_patch_built (date),
+#        _ck_patch_running ("true" while patch-stock-ui.sh works)
 check_patch_compat() {
   _ck_patch_set=""
   _ck_patch_enum=""
   _ck_fw_version=""
   _ck_patch_ok="false"
+  _ck_patch_built=""
+  _ck_patch_running="false"
+  local _pid=""
+  _pid=$(cat /tmp/kee-webui-patch.lock 2>/dev/null) || _pid=""
+  if [ -n "$_pid" ] && kill -0 "$_pid" 2>/dev/null; then
+    _ck_patch_running="true"
+  fi
+  local _key="$SCRIPT_DIR/../htdocs-cache/.cache-key"
+  if [ -f "$_key" ]; then
+    _ck_patch_built=$(date -r "$_key" '+%Y-%m-%d %H:%M' 2>/dev/null) || _ck_patch_built=""
+  fi
   local _state="$SCRIPT_DIR/../htdocs-cache/.patch-state"
   if [ -f "$_state" ]; then
     # State file is key=value (PATCH_SET, PATCH_ENUM, PATCH_FAMILY, FW_VERSION, ...)
@@ -217,6 +229,11 @@ show_patch_compat() {
   else
     status_line "Firmware" "$_ck_fw_version → no patch set" "warn"
   fi
+  if [ "$_ck_patch_running" = "true" ]; then
+    status_line "Built" "rebuilding..."
+  elif [ -n "$_ck_patch_built" ]; then
+    status_line "Built" "$_ck_patch_built"
+  fi
 }
 
 # --- JSON output ---
@@ -252,7 +269,12 @@ json_output() {
   status_detail "status" "$([ "$_st_port_ok" = "true" ] && echo 0 || echo 1)" "bool"
   status_detail "config" "$config_ok_val" "bool"
   status_detail "firmware" "${_ck_fw_version:-unknown}"
-  status_detail "patch_set" "${_ck_patch_set:-none}"
+  if [ "$_ck_patch_running" = "true" ]; then
+    status_detail "patch_set" "rebuilding..."
+  else
+    status_detail "patch_set" "${_ck_patch_set:-none}"
+  fi
+  status_detail "patch_built" "${_ck_patch_built:-unknown}"
   status_detail "patch_enum" "${_ck_patch_enum:-none}"
   # Details — Infrastructure
   status_detail "upstream" "$_ck_upstream_addr"
@@ -274,7 +296,7 @@ json_output() {
   status_check_result "http" "$(if [ "$http_ok_val" = 0 ]; then printf ok; else printf fail; fi)"
   status_check_result "logrotate" "$(if [ "$logrotate_ok_val" = 0 ]; then printf ok; else printf warn; fi)"
   status_check_result "upstream" "$(if [ "$upstream_ok_val" = 0 ]; then printf ok; else printf warn; fi)"
-  status_check_result "patch_set" "$(if [ "$_ck_patch_ok" = "true" ]; then printf ok; elif [ -z "$_ck_fw_version" ]; then printf ok; else printf warn; fi)"
+  status_check_result "patch_set" "$(if [ "$_ck_patch_ok" = "true" ] || [ "$_ck_patch_running" = "true" ]; then printf ok; elif [ -z "$_ck_fw_version" ]; then printf ok; else printf warn; fi)"
 
   # Emit
   status_emit_json "$enabled_val" "$([ "$_st_running" = "true" ] && echo 0 || echo 1)" "$STATUS_OK"

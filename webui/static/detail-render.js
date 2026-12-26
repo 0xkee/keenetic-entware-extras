@@ -192,4 +192,5 @@ function setDetails(id, data) {
     var realCount = entries.filter(function(e) { return !e.isSpacer; }).length + dnsExtra;
     saveSkeletonCount(id, realCount);
     el.innerHTML = html;
+    carePackagesField(id);
 }

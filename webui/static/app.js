@@ -208,7 +208,11 @@ function fetchStatus(url, id, skipLoading) {
     fetch(url, { signal: controller.signal })
         .then(function(resp) {
             clearTimeout(timer);
-            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            if (!resp.ok) {
+                var err = new Error("HTTP " + resp.status);
+                err.httpStatus = resp.status;
+                throw err;
+            }
             return resp.json();
         })
         .then(function(data) {
@@ -337,7 +341,7 @@ function fetchStatus(url, id, skipLoading) {
             // Ignore AbortError from superseded requests (new fetch replaced this one)
             if (err.name === "AbortError" && _inflightControllers[id] !== controller) return;
             _inflightControllers[id] = null;
-            if (id === CARE_ID && careConnectionLost()) return;
+            if (id === CARE_ID && careConnectionLost(err.httpStatus === 404)) return;
 
             // Stale-while-revalidate: don't immediately show error if we have recent data
             var last = _lastGoodData[id];
@@ -514,7 +518,7 @@ function buildUI() {
                         '<div class="ew-skeleton ew-skeleton--medium"></div>' +
                     '</div>' +
                 '</div></div>' +
-                '<div class="ew-update-note' + (svc.id === CARE_ID ? ' ew-update-note--care' : '') + '" id="update-' + svc.id + '"></div>' +
+                (svc.id === CARE_ID ? '' : '<div class="ew-update-note" id="update-' + svc.id + '"></div>') +
                 '<div id="details-' + svc.id + '" class="ew-details-grid">' +
                     (function() {
                         var s='', n=getSkeletonCount(svc.id), highCount=(SUMMARY_KEYS[svc.id]||[]).length||3;

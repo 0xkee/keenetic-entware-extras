@@ -870,11 +870,11 @@ body {
 /* Update line on the card of a service (entware-care.js) */
 .ew-update-note { margin: 4px 0 12px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .ew-update-note:empty { display: none; }
-/* Summary tab: one field with counts. Open card: versions and buttons */
+/* Open card: versions and buttons. Summary tab: only counts, in a field of the details */
 .ew-update-note > * + *, .ew-update-note__full > * + * { margin-top: 8px; }
-.ew-update-note__sum, .ew-update-note--care { display: none; }
-.ew-summary-mode .ew-update-note__sum, .ew-summary-mode .ew-update-note--care:not(:empty) { display: block; }
-.ew-summary-mode .ew-update-note__full { display: none; }
+.ew-packages:not(.ew-packages--care) { display: none; }
+.ew-summary-mode .ew-packages { display: block !important; }
+.ew-summary-mode .ew-update-note__full, .ew-summary-mode .ew-update-note:has(> .ew-update-note__full:first-child) { display: none; }
 .ew-update-note__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 
 /* ── Entware Care tab (entware-care.js) ─────────────────────────────────────── */

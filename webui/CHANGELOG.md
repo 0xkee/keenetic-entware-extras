@@ -7,6 +7,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-27
+
+### Changed
+- Entware Care card: the field **Packages** is on the open card too, not only on the Summary tab
+
+### Fixed
+- Return of WebUI to a version without Entware Care: the open page said "WebUI is restarting", then "WebUI is not responding", though the older version was already working
+
 ## [0.48.0] - 2026-12-27
 
 ### Added

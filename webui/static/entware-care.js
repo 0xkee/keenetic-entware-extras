@@ -27,6 +27,7 @@ var _care = {
     sent: {},
     groupOf: {},        // package -> group id, remembered after the update
     lostSince: 0,       // status requests fail since (ms), 0 = connected
+    noCare: false,      // the server answers, but its older version has no Entware Care
     logOpen: false,
     logText: '',
     cfg: null           // open settings review: { file, changes, picked, error, busy }
@@ -43,12 +44,15 @@ function careJobRunning() {
 /**
  * Status request failed. During a job this is expected: updating nginx or
  * webui restarts the server that answers us.
+ * @param {boolean} [noCare] - the server works, but does not know Entware Care:
+ *   it was returned to an older version
  * @returns {boolean} true = handled here, keep the card as is
  */
-function careConnectionLost() {
+function careConnectionLost(noCare) {
     if (!careJobRunning()) return false;
+    _care.noCare = !!noCare;
     if (!_care.lostSince) _care.lostSince = Date.now();
-    var waiting = Date.now() - _care.lostSince < CARE_RECONNECT_MAX;
+    var waiting = _care.noCare || Date.now() - _care.lostSince < CARE_RECONNECT_MAX;
     renderCare();
     return waiting;
 }
@@ -65,6 +69,7 @@ function careApplyData(data) {
     var before = careJobRunning() ? _care.data.job.target || 'check' : '';
     _care.data = data;
     _care.lostSince = 0;
+    _care.noCare = false;
     if (!data.job) data.job = {};
     (data.groups || []).forEach(function(g) {
         g.packages.forEach(function(p) { _care.groupOf[p.name] = g.id; });
@@ -217,6 +222,10 @@ function _careProgress(job) {
 
 /** Progress of the running job. */
 function _careJobBanner(job) {
+    if (_care.noCare) {
+        return _careBanner('busy', 'An older WebUI is running', 'It has no Entware Care page. Reload the page to see the older version. ' +
+            'If something stops working, the previous version comes back automatically.');
+    }
     if (_care.lostSince) {
         return Date.now() - _care.lostSince < CARE_RECONNECT_MAX
             ? _careBanner('busy', 'WebUI is restarting\u2026', 'This is part of the update. The page will reconnect automatically.', { spin: true })
@@ -318,7 +327,7 @@ function _careConfirm(place, pkgs, warning) {
 }
 
 /**
- * One field for the Summary tab: how many packages can be updated, returned to
+ * One field for the Summary tab and the Entware Care card: how many packages can be updated, returned to
  * Stable, or have to stay. Entware Care counts all packages, the others their own.
  */
 function _careSummary(id) {
@@ -344,8 +353,28 @@ function _careSummary(id) {
         kept.forEach(function(p) { tip.push(p.name + ' ' + p.installed + ': ' + stays(p)); });
     }
     if (!parts.length) return '';
-    return '<div class="ew-update-note__sum"><div class="ew-detail-label">Packages</div><div class="ew-detail-value">' +
-        '<span data-ew-tip="' + EW.escapeHtml(tip.join('\n')) + '">' + parts.join(', ') + '</span></div></div>';
+    return '<div class="ew-detail-label">Packages</div><div class="ew-detail-value">' +
+        '<span data-ew-tip="' + EW.escapeHtml(tip.join('\n')) + '"><span class="ew-nowrap">' + parts.join(',</span> <span class="ew-nowrap">') + '</span></span></div>';
+}
+
+/** Put this field after the details of a card, before its version. They are drawn anew on every status. */
+function carePackagesField(id) {
+    var grid = document.getElementById('details-' + id);
+    if (!grid || !_care.data) return;
+    var html = _careSummary(id), item = grid.querySelector('.ew-packages');
+    if (!html) {
+        if (item) item.remove();
+        return;
+    }
+    if (!item) {
+        item = document.createElement('div');
+        item.className = 'ew-detail-item ew-packages' + (id === CARE_ID ? ' ew-packages--care' : '');
+        var version = grid.querySelector('.ew-version-badge');
+        grid.insertBefore(item, version ? version.closest('.ew-detail-item') : null);
+    }
+    if (item._html === html) return;
+    item._html = html;
+    item.innerHTML = html;
 }
 
 /** Update block on the card of a service: versions and button, then progress and result. */
@@ -354,7 +383,7 @@ function _careServiceNote(id) {
     if (now.own) return now.html;
     var ahead = _careServiceAhead(id);
     if (!pkgs.length && !ahead) return now.html;
-    var open = now.html + _careSummary(id) + '<div class="ew-update-note__full">';
+    var open = now.html + '<div class="ew-update-note__full">';
     if (!pkgs.length) return open + ahead + '</div>';
     var html = '<div class="ew-update-note__row"><span>Update available: ' + pkgs.map(function(p) {
         return EW.escapeHtml(p.name + ' ' + p.from + ' \u2192 ' + p.to);
@@ -404,9 +433,10 @@ function _careConfirmBack(place, pkgs) {
 
 function renderServiceNotes() {
     EW.SERVICE_APIS.forEach(function(svc) {
+        carePackagesField(svc.id);
         var note = document.getElementById('update-' + svc.id);
         if (!note) return;
-        var html = svc.id === CARE_ID ? _careSummary(svc.id) : _careServiceNote(svc.id);
+        var html = _careServiceNote(svc.id);
         if (note._html === html) return;
         note._html = html;
         note.innerHTML = html;

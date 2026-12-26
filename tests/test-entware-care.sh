@@ -153,7 +153,7 @@ feed_pkg() { printf 'Package: %s\nVersion: %s\nDepends: %s\nFilename: %s_%s_all.
   feed_pkg webui 0.9.0 'keenetic-entware-extras (>= 0.21.1)'
   feed_pkg sys-tune 0.3.0 'keenetic-entware-extras (>= 0.21.0)'; } | gzip > "$OPKG_LISTS/kee"
 feed_pkg aggregate6 0.3.1-1 '' | gzip > "$OPKG_LISTS/aggr6"
-ahead() { feed_packages | find_ahead | tr '\t' ' ' | cut -d' ' -f2-; }
+ahead() { feed_packages | find_ahead | tr '\t' ' ' | cut -d' ' -f2-5; }
 assert_eq 'ahead: what a kept package needs is kept too' 'keenetic-entware-extras 0.24.0 0.23.0 keep
 webui 0.10.0 0.9.0 back
 sys-tune 0.3.1 0.3.0 back
@@ -166,6 +166,18 @@ do_downgrade > /dev/null
 assert_eq 'downgrade: plan' "webui${T}0.10.0${T}0.9.0${T}$KEE_FEED/stable/webui_0.9.0_all.ipk
 sys-tune${T}0.3.1${T}0.3.0${T}$KEE_FEED/stable/sys-tune_0.3.0_all.ipk
 back" "$(cat "$TMP/plan")"
+do_downgrade sys-tune > /dev/null
+assert_eq 'downgrade: only one package' "sys-tune${T}0.3.1${T}0.3.0${T}$KEE_FEED/stable/sys-tune_0.3.0_all.ipk
+back" "$(cat "$TMP/plan")"
+assert_eq 'downgrade: target with a package' 'downgrade sys-tune' "$TARGET"
+refusal() { do_downgrade "$1" > /dev/null || cut -f3 "$TMP/results" | tail -n 1; }
+assert_eq 'downgrade: not in stable' 'Versions are not changed: entware-care is not in stable yet' "$(refusal entware-care)"
+assert_eq 'downgrade: needed by another package' 'Versions are not changed: keenetic-entware-extras 0.24.0 is needed by entware-care' "$(refusal keenetic-entware-extras)"
+assert_eq 'downgrade: nothing to return' '' "$(rm -f "$TMP/plan"; do_downgrade net-check > /dev/null; cat "$TMP/plan" 2>/dev/null || true)"
+printf 'downgrade webui\tnot_started\tx\ncurl\tnot_started\tx\n' > "$TMP/results"
+assert_eq 'results: a finished group keeps the return of a package' "downgrade webui" "$(other_results entware done | cut -f1)"
+assert_eq 'results: a full return replaces it' "curl" "$(other_results downgrade done | cut -f1)"
+rm -f "$TMP/results"
 cp "$TMP/conf.before" "$OPKG_CONF"
 assert_eq 'downgrade: refused in dev' 'refused' "$(do_downgrade > /dev/null || echo refused)"
 write_ahead

@@ -182,7 +182,7 @@ if [ "${1:-}" = "--json" ]; then
   status_extra "channel" "\"$_channel\""
   status_extra "ahead" "[$(printf '%s\n' "$_ahead" | awk -F '\t' "$_esc"'
     NF > 4 {
-      printf "%s{\"name\":\"%s\",\"installed\":\"%s\",\"stable\":\"%s\",\"action\":\"%s\"}", sep, esc($2), esc($3), ($4 == "-" ? "" : esc($4)), $5
+      printf "%s{\"name\":\"%s\",\"installed\":\"%s\",\"stable\":\"%s\",\"action\":\"%s\",\"needed_by\":\"%s\"}", sep, esc($2), esc($3), ($4 == "-" ? "" : esc($4)), $5, ($6 == "-" ? "" : esc($6))
       sep = ","
     }')]"
   status_extra "auto_next" "\"$_next\""
@@ -253,14 +253,15 @@ fi
 if [ -n "$_ahead" ]; then
   status_blank
   status_section "Newer than stable"
-  while IFS="$TAB" read -r _g _p _from _to _act; do
+  while IFS="$TAB" read -r _g _p _from _to _act _users; do
     if [ "$_to" = "-" ]; then _to="not in stable"; else _to="stable: $_to"; fi
-    if [ "$_act" = "back" ]; then _to="$_to, can return"; fi
+    if [ "$_act" = "back" ]; then _to="$_to, can return"
+    elif [ -n "${_users#-}" ]; then _to="$_to, needed by $_users"; fi
     status_line "$_g" "$_p $_from ($_to)"
   done <<AHEAD
 $_ahead
 AHEAD
-  if printf '%s\n' "$_ahead" | grep -q "${TAB}back$"; then status_line_cont "To return: entware-care downgrade"; fi
+  if printf '%s\n' "$_ahead" | grep -q "${TAB}back$"; then status_line_cont "To return: entware-care downgrade [PACKAGE...]"; fi
 fi
 status_blank
 status_section "Health"

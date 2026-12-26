@@ -7,6 +7,12 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+### Added
+- `entware-care downgrade PACKAGE...`: return only these packages to the stable versions. If another package needs the newer version, nothing is changed and the reason is shown
+- `status`: which packages need a version that is newer than in stable; field `needed_by` in `--json`
+
 ## [0.4.0] - 2026-12-26
 
 ### Changed

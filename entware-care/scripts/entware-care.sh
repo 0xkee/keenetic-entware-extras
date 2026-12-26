@@ -37,8 +37,9 @@ AGGR6_FEED="https://0xkee.github.io/aggregate6"
 KEE_RELEASES="https://github.com/0xkee/keenetic-entware-extras/releases/download"
 AGGR6_RELEASES="https://github.com/0xkee/aggregate6/releases/download"
 TAB="$(printf '\t')"
-# What the job is for: a group, package names, "downgrade", or "-" for a check. The WebUI
-# shows progress and result where the update was started.
+# What the job is for: a group, package names, "downgrade" (all or with package
+# names), or "-" for a check. The WebUI shows progress and result where the
+# update was started.
 TARGET="-"
 VERBOSE=1  # print the log to stdout too; off for cron, boot and the WebUI
 
@@ -75,11 +76,13 @@ set_job() { printf '%s\t%s\t%s\n' "$1" "$TARGET" "${2:-}" | put job; }
 # A finished group replaces the results of its packages.
 # Args: $1 - target, $2 - its new state
 other_results() {
-  local target state message
+  local target state message group
   if [ ! -f "$STATE/results" ]; then return 0; fi
   while IFS="$TAB" read -r target state message; do
     if [ "$target" = "$1" ]; then continue; fi
-    if [ "$2" = "done" ] && [ "$(pkg_group "${target%% *}")" = "$1" ] && ! is_group "$target"; then continue; fi
+    group="$(pkg_group "${target%% *}")"
+    if is_downgrade "$target"; then group="downgrade"; fi
+    if [ "$2" = "done" ] && [ "$group" = "$1" ] && ! is_group "$target"; then continue; fi
     printf '%s\t%s\t%s\n' "$target" "$state" "$message"
   done < "$STATE/results"
 }
@@ -134,6 +137,9 @@ require_lock() {
 in_list() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
 
 is_group() { case "$1" in kee|entware|core|downgrade) return 0 ;; esac; return 1; }
+
+# Args: $1 - target: "downgrade" or "downgrade PACKAGE..."
+is_downgrade() { case "$1" in downgrade|"downgrade "*) return 0 ;; esac; return 1; }
 
 pkg_group() {
   if in_list "$1" "$KEE_PKGS"; then echo kee
@@ -273,8 +279,10 @@ feed_packages() {
 
 # Installed packages that are newer than in the channel or are not in it.
 # stdin: feed_packages; stdout: kee <tab> name <tab> installed <tab> in the
-# channel or "-" <tab> back|keep. "keep" = cannot return to the older version:
-# there is none, the package is pinned, or dependencies do not allow it.
+# channel or "-" <tab> back|keep <tab> needed by. "keep" = cannot return to the
+# older version: there is none, the package is pinned, or dependencies do not
+# allow it. "Needed by" = installed packages that require the newer version,
+# "a, b" or "-": without them the package cannot return even if it is "back".
 find_ahead() {
   awk -F '\t' -v OFS='\t' -v list="$KEE_PKGS" '
     function cmp(a, b,   x, y, i, n, m) {
@@ -296,6 +304,19 @@ find_ahead() {
         if (fix && act[w[1]] == "back") { act[w[1]] = "keep"; changed = 1 }
       }
       return ok
+    }
+    # Installed packages that do not work with the older version of p
+    function users(p,   q, d, w, i, n, s) {
+      if (!(p in new)) return "-"
+      for (q in need) {
+        if (q == p || !index(need[q], p)) continue
+        n = split(need[q], d, /, */)
+        for (i = 1; i <= n; i++) {
+          split(d[i], w, /[ ()]+/)
+          if (w[1] == p && w[2] == ">=" && d[i] !~ /\|/ && cmp(new[p], w[3]) < 0) { s = s (s == "" ? "" : ", ") q; break }
+        }
+      }
+      return s == "" ? "-" : s
     }
     function flush(   d, i, n) {
       if (ok) {
@@ -333,7 +354,7 @@ find_ahead() {
       } while (changed)
       for (i = 1; i <= n; i++) {
         p = name[i]
-        if (act[p] != "") print "kee", p, have[p], (p in new ? new[p] : "-"), act[p]
+        if (act[p] != "") print "kee", p, have[p], (p in new ? new[p] : "-"), act[p], users(p)
       }
     }' "$OPKG_DB" -
 }
@@ -661,7 +682,7 @@ do_check() {
 # Stop before anything was changed on the router
 give_up() {
   rm -rf "$TXN"
-  if [ "$TARGET" = "downgrade" ]; then set_result not_started "Versions are not changed: $1"
+  if is_downgrade "$TARGET"; then set_result not_started "Versions are not changed: $1"
   else set_result not_started "Update not started: $1"; fi
   return 1
 }
@@ -789,22 +810,37 @@ do_update() {
 }
 
 # Return to the versions of the stable channel where it is possible
+# Args: $1 - only these packages (space-separated)
 do_downgrade() {
-  local count
-  start_txn downgrade || return 1
+  local only="${1:-}" grp name old new act users user message
+  start_txn "downgrade${only:+ $only}" || return 1
   if [ "$(get_channel)" != "stable" ]; then give_up "the update channel is not stable"; return 1; fi
-  feed_packages | awk -F '\t' -v OFS='\t' '
-    NR == FNR { if ($5 == "back") old[$2] = $3; next }
+  if [ -n "$only" ]; then
+    while IFS="$TAB" read -r grp name old new act users; do
+      if ! in_list "$name" "$only"; then continue; fi
+      if [ "$new" = "-" ]; then give_up "$name is not in stable yet"; return 1; fi
+      # The others stay new, so the ones that need this version block it
+      IFS=", "
+      for user in ${users#-}; do
+        if ! in_list "$user" "$only"; then unset IFS; give_up "$name $old is needed by $user"; return 1; fi
+      done
+      unset IFS
+      if [ "$act" != "back" ]; then give_up "$name is pinned or needed by other packages"; return 1; fi
+    done < "$STATE/ahead"
+  fi
+  feed_packages | awk -F '\t' -v OFS='\t' -v only="$only" '
+    NR == FNR { if ($5 == "back" && (only == "" || index(" " only " ", " " $2 " "))) old[$2] = $3; next }
     $1 in old { print $1, old[$1], $2, $3 }' "$STATE/ahead" - > "$TXN/plan"
   if [ ! -s "$TXN/plan" ]; then
     rm -rf "$TXN"
-    say "No packages can return to stable versions"
+    say "${only:+$only: }nothing to return to stable versions"
     return 0
   fi
-  count="$(wc -l < "$TXN/plan" | tr -d ' ')"
+  message="Packages returned to stable versions: $(wc -l < "$TXN/plan" | tr -d ' ')"
+  if [ -n "$only" ]; then message="Returned to stable versions: $only"; fi
   say "Return to stable versions: $(cut -f1 "$TXN/plan" | tr '\n' ' ')"
   other_results "$TARGET" "" | put results
-  apply_plan back "" "Packages returned to stable versions: $count"
+  apply_plan back "" "$message"
 }
 
 # Args: $1 - mode, $2 - packages for "opkg upgrade"
@@ -911,8 +947,9 @@ fresh_list() {
 # Args: $1 - group or "downgrade", $2 - only these packages
 run_update() {
   TARGET="${2:-$1}"
+  if [ "$1" = "downgrade" ]; then TARGET="$1${2:+ $2}"; fi
   fresh_list || return 1
-  if [ "$1" = "downgrade" ]; then do_downgrade; else do_update "$1" "" "${2:-}"; fi
+  if [ "$1" = "downgrade" ]; then do_downgrade "${2:-}"; else do_update "$1" "" "${2:-}"; fi
 }
 
 # ── Queue: updates started while another job is running ──────────────────────
@@ -936,6 +973,7 @@ run_queue() {
     TARGET="$target"; set_job prepare
     rm -f "$QUEUE/$target"
     if is_group "$target"; then run_update "$target" || true
+    elif is_downgrade "$target"; then run_update downgrade "${target#* }" || true
     else run_update "$(pkg_group "${target%% *}")" "$target" || true; fi
     # The rollback did not work: nothing more may be changed
     if [ -f "$TXN/armed" ]; then rm -rf "$QUEUE"; fi
@@ -944,7 +982,7 @@ run_queue() {
 
 hold_versions() {
   # An older version is never offered as an update: nothing to skip
-  if [ "$(cat "$TXN/target" 2>/dev/null)" = "downgrade" ]; then return 0; fi
+  if is_downgrade "$(cat "$TXN/target" 2>/dev/null)"; then return 0; fi
   { cat "$STATE/held" 2>/dev/null || true; awk -F '\t' '{ print $1 " " $3 }' "$TXN/plan"; } | sort -u | put held
 }
 
@@ -1112,8 +1150,8 @@ Usage: entware-care <command>
                                 core     libc, busybox, opkg: rollback may fail
   channel [stable|dev]        show or change the channel of Keenetic Extras
                               packages; installed versions stay as they are
-  downgrade                   return packages that are newer than in stable to
-                              the stable versions
+  downgrade [PACKAGE...]      return packages that are newer than in stable to
+                              the stable versions (default: all that can)
   configs                     review new default settings after updates
   configs list
   configs diff FILE           numbered changes of the new version
@@ -1223,10 +1261,22 @@ main() {
       require_lock; trim_log
       run_update "$group" "$only" ;;
     downgrade)
-      if [ -n "$bg" ]; then queue_add downgrade; exit 0; fi
-      if [ -n "$VERBOSE" ]; then follow downgrade; fi
+      shift || true
+      for arg in "$@"; do
+        case "$arg" in
+          --background|--quiet) ;;
+          -*|*[!A-Za-z0-9.+_-]*) usage >&2; exit 2 ;;
+          *)
+            if is_group "$arg"; then usage >&2; exit 2; fi
+            only="$only$arg " ;;
+        esac
+      done
+      only="${only% }"
+      if [ -n "$bg" ]; then queue_add "downgrade${only:+ $only}"; exit 0; fi
+      # shellcheck disable=SC2086  # names without spaces
+      if [ -n "$VERBOSE" ]; then follow downgrade $only; fi
       require_lock; trim_log
-      run_update downgrade ;;
+      run_update downgrade "$only" ;;
     channel) do_channel "$arg" "$bg" ;;
     queue)
       acquire_lock || exit 0  # the running job takes the queue when it is done

@@ -46,7 +46,7 @@ entware-care update entware      # Entware packages
 entware-care update core         # libc, busybox, opkg
 entware-care update geo-split    # only this package
 entware-care channel             # stable or dev; `channel dev` changes it
-entware-care downgrade           # return to the stable versions
+entware-care downgrade           # return to the stable versions: all, or only the named packages
 entware-care enable | disable    # automatic check and updates
 entware-care rollback            # restore versions after an interrupted update
 entware-care dismiss             # hide the results of updates
@@ -107,6 +107,10 @@ These packages stay:
 - not in stable yet,
 - needed in the newer version by a package that stays,
 - pinned with `opkg flag hold`.
+
+`entware-care downgrade webui` returns only this package; the same button is on
+the card of its service. If a package that is not named needs the newer version,
+nothing is changed.
 
 Settings are not converted: an older version ignores options it does not know.
 Automatic updates never install older versions.

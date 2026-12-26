@@ -1,5 +1,5 @@
 Package: entware-care
-Version: 0.2.0
+Version: 0.3.0
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.24.0), cron, curl, ca-certificates
@@ -10,10 +10,10 @@ Description: Looks after Entware: package updates with automatic rollback.
  Shows updates and health in the WebUI and in kee-status.
 Section: utils
 Priority: optional
-Filename: entware-care_0.2.0_all.ipk
-Size: 33356
-MD5sum: d8b064432a87346c4c18b522d891b4ac
-SHA256sum: 2e7a08f60e32a3597d2b747d829e0bdda8d44b58d9dc5e5e18c78fdf8494ad3c
+Filename: entware-care_0.3.0_all.ipk
+Size: 34028
+MD5sum: b845d46c3adc645505ff9954592a7d9a
+SHA256sum: 03491688f2cc3defaa2114e0d8769a631a58d1fe4718dc67835a8bafea0ca8f5
 
 Package: geo-split-data
 Version: 0.7.1

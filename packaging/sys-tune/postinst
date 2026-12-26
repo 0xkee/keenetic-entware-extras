@@ -12,6 +12,7 @@ if [ ! -f "$MARK" ]; then
     : > "$MARK"
 fi
 
+rm -f /opt/var/run/sys-tune.pid  # left by versions before 0.3.1
 [ -L "$INIT_LINK" ] && "$INIT_LINK" start || true
 
 echo "sys-tune installed."

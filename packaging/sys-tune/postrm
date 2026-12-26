@@ -2,7 +2,6 @@
 # postrm — runs after package files are removed.
 set -eu
 
-rm -f /opt/var/run/sys-tune.pid
 rm -f /opt/keenetic-entware-extras/sys-tune/config/.installed
 rmdir /opt/keenetic-entware-extras/sys-tune/scripts 2>/dev/null || true
 rmdir /opt/keenetic-entware-extras/sys-tune/init.d 2>/dev/null || true

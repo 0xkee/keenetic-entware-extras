@@ -7,6 +7,12 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-26
+
+### Changed
+- No uptime in status: there is no process behind it, it was just the time since boot
+- The rule for the automatic zram size is in one place, `scripts/zram-size.sh`
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

@@ -21,22 +21,11 @@ _CONFIG_DIR="$INSTALL_DIR/config"
 . /opt/keenetic-entware-extras/lib/common.sh
 . "$_CONFIG_DIR/defaults.conf"
 [ -f "$_CONFIG_DIR/config.conf" ] && . "$_CONFIG_DIR/config.conf"
+. "$INSTALL_DIR/scripts/zram-size.sh"
 PATH="/opt/sbin:/opt/bin:/sbin:/bin:/usr/sbin:/usr/bin"
 
 ZDEV="zram0"
 ZSYS="/sys/block/$ZDEV"
-
-# Effective zram size in MB (0 = off).
-zram_size_mb() {
-  local _mb
-  case "${ZRAM_SIZE:-}" in
-    '')
-      _mb="$(mem_total_mb)"
-      if [ "$_mb" -gt 0 ] && [ "$_mb" -lt 256 ]; then echo $((_mb / 4)); else echo 0; fi ;;
-    *[!0-9]*) echo 0 ;;
-    *) echo "$ZRAM_SIZE" ;;
-  esac
-}
 
 zram_active() {
   grep -q "^/dev/$ZDEV " /proc/swaps 2>/dev/null
@@ -51,12 +40,9 @@ zram_start() {
     else
       echo " zram: off (ZRAM_SIZE=${ZRAM_SIZE:-auto}, RAM $(mem_total_mb) MB)"
     fi
-    update_pid_file "$PIDFILE"  # applied: nothing to turn on
     return 0
   fi
   if zram_active; then
-    # Swap set up outside init (manual / older run): add uptime marker
-    [ -f "$PIDFILE" ] || update_pid_file "$PIDFILE"
     echo " zram: already active"
     return 0
   fi
@@ -77,7 +63,6 @@ zram_start() {
     echo " zram: size change ($((_cur / 1048576)) → ${_mb} MB) takes effect after reboot"
   fi
   swapon -p "${ZRAM_PRIORITY:-100}" "/dev/$ZDEV"
-  update_pid_file "$PIDFILE"
   log "zram swap on: $(($(cat "$ZSYS/disksize") / 1048576)) MB, $(sed 's/.*\[\(.*\)\].*/\1/' "$ZSYS/comp_algorithm")"
   echo " zram: on ($(($(cat "$ZSYS/disksize") / 1048576)) MB)"
 }
@@ -99,7 +84,6 @@ zram_stop() {
     fi
     log "zram swap off"
   fi
-  rm -f "$PIDFILE"
 }
 
 INIT_NAME="S01sys-tune"
@@ -116,8 +100,6 @@ case "${1:-}" in
       zram_start
     else
       zram_stop
-      # Enabled with zram off: start only marks the tweaks as applied
-      if is_service_enabled "$INIT_NAME"; then zram_start; fi
     fi ;;
   enable)
     ln -sf "$INSTALL_DIR/init.d/$INIT_NAME" "/opt/etc/init.d/$INIT_NAME"

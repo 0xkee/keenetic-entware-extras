@@ -12,6 +12,7 @@ _CONFIG_DIR="$(cd "$SCRIPT_DIR/../config" && pwd)"
 # shellcheck source=/dev/null
 . "$_CONFIG_DIR/defaults.conf"
 [ -f "$_CONFIG_DIR/config.conf" ] && . "$_CONFIG_DIR/config.conf"
+. "$SCRIPT_DIR/zram-size.sh"
 
 status_setup_colors "$(_status_parse_color_arg "$@")"
 
@@ -36,16 +37,9 @@ fi
 _enabled=1
 is_service_enabled "S01sys-tune" && _enabled=0
 
-# Configured target size (same rule as init: empty = RAM/4 on <256 MB)
-case "${ZRAM_SIZE:-}" in
-  '') if [ "$_mem_total" -gt 0 ] && [ "$_mem_total" -lt 256 ]; then _z_want=$((_mem_total / 4)); else _z_want=0; fi ;;
-  *[!0-9]*) _z_want=0 ;;
-  *) _z_want="$ZRAM_SIZE" ;;
-esac
+_z_want="$(zram_size_mb)"
 
-# Version + uptime (PIDFILE = marker written by S01sys-tune on swapon)
 status_check_version "sys-tune"
-_st_pid="" _st_uptime_seconds=0
 
 # enabled = tweaks are on (autostart link).
 # running = tweaks are applied: zram is on, or this router does not need it.
@@ -70,7 +64,6 @@ if [ "$_enabled" -eq 0 ]; then
   else _z_mark="fail"; STATUS_OK=1; fi
   status_check_result "zram" "$_z_mark"
 fi
-if [ "$_running" -eq 0 ]; then status_check_uptime "$PIDFILE"; fi
 [ "$_mem_avail" -lt 10 ] && _mem_mark="warn"
 status_check_result "mem_available" "$_mem_mark"
 
@@ -89,7 +82,6 @@ if [ "${1:-}" = "--json" ]; then
   fi
   status_detail "mem_total_mb" "$_mem_total" "num"
   status_detail "mem_available_mb" "$_mem_avail" "num"
-  [ "$_st_uptime_seconds" -gt 0 ] && status_detail "uptime" "$_st_uptime_seconds" "num"
   status_detail "version" "${_st_version:-unknown}"
   status_emit_json "$_enabled" "$_running" "$STATUS_OK"
   exit 0
@@ -112,10 +104,6 @@ fi
 status_line "Config" "ZRAM_SIZE=${ZRAM_SIZE:-auto} → ${_z_want} MB"
 status_blank
 status_section "System"
-if [ "$_running" -eq 0 ]; then
-  _st_running="true"
-  status_show_uptime
-fi
 status_line "Memory" "${_mem_avail} / ${_mem_total} MB available" "$_mem_mark"
 if [ "$_enabled" -eq 0 ]; then status_line "Autostart" "enabled (S01sys-tune)"; else status_line "Autostart" "disabled"; fi
 status_show_version

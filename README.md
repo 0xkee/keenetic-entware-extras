@@ -14,6 +14,7 @@ A set of `.ipk` packages for Keenetic routers with Entware. Makes routing smarte
 - 🔍 **Network diagnostics** — one command checks if traffic goes where it should, detects anomalies, tests DNS integrity
 - 📊 **Web dashboard** — monitor everything from your browser, edit configs, integrates into stock Keenetic UI
 - 🛠 **System tweaks** — router tuning in one package; for now, compressed swap that keeps 128 MB routers responsive
+- 🩺 **Safe updates** — Entware and these packages stay up to date, and a bad update is rolled back by itself
 
 ## Packages
 
@@ -94,10 +95,12 @@ A home for system-level tweaks, with status and settings in the web dashboard. I
 
 **Keeps Entware up to date without breaking it.**
 
+Saves the current packages and settings before every update. If a service or DNS that worked before stops working, or the router restarts midway, the previous versions come back by themselves.
+
 - Daily check for updates, a red counter in the web dashboard
-- Manual or automatic updates (automatic is off by default), you choose what is installed automatically
-- If anything that worked stops working, the previous versions and settings come back by themselves
-- Health checks: free space, services, DNS
+- Update with one button, or automatically every day, week or month (off by default)
+- You choose what is installed automatically: these packages, all of Entware, or also its core (libc, busybox, opkg)
+- Health checks: free space, services, DNS, package database
 - New default settings after updates: compare with yours and take only the changes you want
 
 → [Details](entware-care/README.md) · [User Manual (RU)](entware-care/docs/user-manual.ru.md)
@@ -180,7 +183,7 @@ Several menu options can be combined, e.g. `s p 7`: system packages, then ours, 
 
 After a system upgrade the installer restarts webui and SmartDNS if they were affected, and keeps the stock Entware nginx disabled. The `--upgrade-system` flag does not ask for confirmation.
 
-With [entware-care](#-entware-care) installed, all of this is done from the web dashboard or with `entware-care update`, and a bad update is rolled back.
+With [entware-care](#-entware-care) installed, you can do this from the web dashboard, or with `entware-care update` (these packages) and `entware-care update entware` (Entware packages). A bad update is rolled back.
 
 Or upgrade everything manually via opkg:
 

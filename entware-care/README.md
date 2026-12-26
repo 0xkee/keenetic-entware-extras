@@ -6,9 +6,16 @@ Looks after Entware on a Keenetic router: package updates with automatic
 rollback, and health checks. Works from the command line; the WebUI card
 **Entware Care** shows the same data and runs the same commands.
 
+**Why:**
+- **`opkg upgrade` has no way back.** If a new version breaks a service or DNS,
+  you have to find and install the old one by hand, often without Internet.
+- **Updates are easy to miss.** Here they are checked daily and counted in the WebUI.
+- **Changed settings.** opkg silently leaves the new defaults in `*-opkg` files;
+  here you can compare them with yours.
+
 ## Requirements
 
-- Keenetic with Entware
+- Keenetic with Entware, KeeneticOS 5.0+
 - `cron`, `curl`, `ca-certificates` (installed automatically as dependencies)
 - [`webui`](../webui) is optional: it adds the card and the update counters
 
@@ -26,7 +33,7 @@ opkg install entware-care
 - checks for updates for the first time half a minute later.
 
 Updates are checked daily. Nothing is installed by itself until automatic
-updates are turned on.
+updates are turned on (`entware-care enable` or the switch on the card).
 
 ## Commands
 
@@ -67,9 +74,36 @@ Good to know:
   its log: a lost SSH session or Ctrl+C does not break it halfway.
 - Updates started during another one wait for their turn. `dismiss PACKAGE` or
   the close button cancels a waiting one.
-- A repository that does not answer does not block updates from the others.
+- A repository that does not answer is given up after about a minute and does
+  not block updates from the others.
 - Packages pinned with `opkg flag hold` are not offered.
 - An update that would remove a package is refused: it could not be rolled back.
+
+## Automatic updates
+
+Off by default. While they are on:
+
+- The first installation is on the next night, then every `AUTO_EVERY_DAYS` days
+  (weekly by default). `entware-care status` shows the next date.
+- If the router was off or the installation failed, it is tried again the next night.
+- Nothing is installed if a service or DNS is already not working before the
+  update: a broken update could not be told from a good one.
+- A version that was rolled back is skipped until a newer one appears. You can
+  still install it manually.
+
+## Health checks
+
+Run after every check, update and router restart. Shown in `entware-care status`
+and on the card:
+
+- free space on `/opt`: a warning below 10%, but not before 20 MB are left,
+- services: `status.sh` of these packages and Entware daemons that should be running,
+- DNS,
+- the opkg database: damaged, or with packages that are not fully installed,
+- programs that still use libraries replaced by an update (restart the router),
+- the daily check itself: `cron` is running and has the job.
+
+What you turned off yourself is not reported.
 
 ## New default settings
 
@@ -108,10 +142,10 @@ The last 10 copies are kept.
 | `HANG_MIN` | `60` | minutes before a running update counts as hung |
 | `VERIFY_TIMEOUT` | `180` | seconds to wait for services after an update |
 
-The changes apply from the next run.
+> 📝 In `config.conf` specify only parameters that differ from `defaults.conf`. It is not touched by package updates.
 
-Low space is reported when less than 10% of `/opt` is free, but not before
-20 MB are left. The exact need is checked before every update.
+The changes apply from the next run. The space an update needs is calculated
+before it starts.
 
 State: `/opt/var/lib/entware-care/`, log: `/opt/var/log/entware-care.log`.
 
@@ -130,6 +164,7 @@ the state directory with the saved copies of settings. Updated packages stay.
 entware-care/
 ├── config/
 │   ├── defaults.conf               # default values
+│   ├── wget.conf                   # download timeouts for opkg
 │   └── config.conf                 # 🔧 user overrides (created by the WebUI or manually)
 ├── init.d/
 │   └── S98entware-care             # restores the previous versions after a reboot midway
@@ -141,6 +176,8 @@ entware-care/
 
 /opt/var/lib/entware-care/          # state
 ├── auto                            # exists = automatic updates are on
+├── last_auto                       # date of the last automatic installation
+├── held                            # versions that were rolled back
 ├── upgradable, health, results     # shown by status.sh
 ├── queue/                          # updates that wait, one file per target
 ├── config-backup/                  # settings saved by `configs`

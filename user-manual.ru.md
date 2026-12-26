@@ -244,7 +244,7 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 
 Перед обновлением системных пакетов меню показывает их список с версиями и просит подтверждения; с флагом `--upgrade-system` обновление начинается сразу. Затем установщик перезапускает webui и SmartDNS, если обновились nginx или smartdns, и оставляет штатный nginx из Entware выключенным. Остальные службы перейдут на новые версии после перезапуска, поэтому потом лучше перезагрузить роутер.
 
-Если установлен [entware-care](entware-care/docs/user-manual.ru.md), обновлять можно из WebUI или командой `entware-care update`. Неудачное обновление он откатит сам.
+Если установлен [entware-care](entware-care/docs/user-manual.ru.md), обновлять можно из WebUI или командами `entware-care update` (наши пакеты) и `entware-care update entware` (пакеты Entware). Неудачное обновление он откатит сам. Можно включить и автоматическое обновление раз в день, неделю или месяц.
 
 Или всё сразу вручную через opkg:
 

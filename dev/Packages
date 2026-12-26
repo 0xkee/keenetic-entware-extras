@@ -140,7 +140,7 @@ MD5sum: a205e9250b089fb61cb5bca74f9ddb0a
 SHA256sum: 1988c4e42e73a59cce07cc124a3f021b292799e0a9891e72204b7f739b387df9
 
 Package: webui
-Version: 0.43.1
+Version: 0.44.0
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.21.1), nginx, nginx-mod-lua, logrotate, curl
@@ -151,8 +151,8 @@ Description: Custom dashboard for Keenetic/Entware services.
  Includes logrotate config for nginx-webui log rotation.
 Section: net
 Priority: optional
-Filename: webui_0.43.1_all.ipk
-Size: 251570
-MD5sum: 3373f2c02b6f16d4b5c313c3b1c09ec4
-SHA256sum: 5c99967b21818a3d4ae0037a6e97d46554b48f02a445caf51133786892fb6e77
+Filename: webui_0.44.0_all.ipk
+Size: 281949
+MD5sum: f5ff02b90d9cb97f8f9caf354deb8086
+SHA256sum: f117bb968a964eb5ea7109d2597d0a0f0ff3a6e58249e56cdd9a351f362982f7
 

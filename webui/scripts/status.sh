@@ -101,7 +101,7 @@ check_upstream() {
 # Check firmware patch state.
 # Reads $SCRIPT_DIR/../htdocs-cache/.patch-state written by patch-stock-ui.sh.
 # Sets: _ck_patch_set ("auto-signal"|"auto-setter"|""), _ck_patch_enum,
-#        _ck_fw_version, _ck_patch_ok ("true"|"false"), _ck_patch_built (date),
+#        _ck_fw_version, _ck_patch_ok ("true"|"false"), _ck_patch_built ("3m ago"),
 #        _ck_patch_running ("true" while patch-stock-ui.sh works)
 check_patch_compat() {
   _ck_patch_set=""
@@ -116,8 +116,16 @@ check_patch_compat() {
     _ck_patch_running="true"
   fi
   local _key="$SCRIPT_DIR/../htdocs-cache/.cache-key"
-  if [ -f "$_key" ]; then
-    _ck_patch_built=$(date -r "$_key" '+%Y-%m-%d %H:%M' 2>/dev/null) || _ck_patch_built=""
+  local _built=""
+  _built=$(date -r "$_key" +%s 2>/dev/null) || _built=""
+  if [ -n "$_built" ]; then
+    # Age, not date: the shell and the browser may be in different time zones.
+    # Negative = the clock is not set yet after boot → unknown
+    local _age=$(( $(date +%s) - _built ))
+    if [ "$_age" -ge 0 ]; then
+      _ck_patch_built=$(format_age "$_age")
+      _ck_patch_built="${_ck_patch_built%% *} ago"  # largest unit only
+    fi
   fi
   local _state="$SCRIPT_DIR/../htdocs-cache/.patch-state"
   if [ -f "$_state" ]; then

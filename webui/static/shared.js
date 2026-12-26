@@ -593,7 +593,7 @@ window.EW = (function() {
         }
 
         // Multiline splitting for addresses/ports/providers
-        if (e.value.indexOf(' ') !== -1 && !e.isTimer && e.key !== 'patch_built' && (e.value.indexOf(':') !== -1 || /_providers?$/.test(e.key))) {
+        if (e.value.indexOf(' ') !== -1 && !e.isTimer && (e.value.indexOf(':') !== -1 || /_providers?$/.test(e.key))) {
             return e.value.split(' ').map(function(s) { return escapeHtml(s); }).join('<br>');
         }
 

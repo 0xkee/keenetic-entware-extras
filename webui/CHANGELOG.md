@@ -5,6 +5,11 @@ All notable changes to `webui` are documented here.
 Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
+## [0.43.1] - 2026-12-26
+
+### Changed
+- `Patch Built` (`Built` in `status.sh`) shows the age, e.g. `3m ago`, instead of a date: the date was in the router shell's time zone, which may differ from yours
+
 ## [0.43.0] - 2026-12-26
 
 ### Added

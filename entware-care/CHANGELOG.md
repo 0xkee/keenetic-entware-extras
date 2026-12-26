@@ -7,6 +7,13 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Changed
+- By default updates are only checked and counted, nothing is installed: `AUTO_GROUPS=""`
+- `enable` / `disable` (the switch on the card) is now for the whole daily run, on by default. What it installs is set by `AUTO_GROUPS`. Before, the switch was only for the installation
+- After an update from 0.2.0 everything works as before: if automatic updates were on, `AUTO_GROUPS="kee entware"` is written to `config.conf`; if they were off, updates are only checked
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

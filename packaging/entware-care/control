@@ -1,5 +1,5 @@
 Package: entware-care
-Version: 0.2.0
+Version: 0.3.0
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.24.0), cron, curl, ca-certificates

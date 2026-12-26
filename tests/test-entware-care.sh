@@ -84,13 +84,29 @@ do_update() { echo "$1" >> "$TMP/ran"; [ "$1" != "$BAD" ]; }
 auto_run() { : > "$TMP/ran"; do_auto > /dev/null; tr '\n' ' ' < "$TMP/ran"; }
 # shellcheck disable=SC2034
 AUTO_GROUPS="kee entware" TXN="$TMP/txn"
-: > "$TMP/auto"; rm -f "$TMP/last_auto"
+rm -f "$TMP/last_auto"
 BAD=kee
 assert_eq 'auto: failure does not stop the other group' 'kee entware ' "$(auto_run)"
 assert_eq 'auto: failure, the date is not saved' 'no' "$([ -f "$TMP/last_auto" ] && echo yes || echo no)"
 BAD=""
 assert_eq 'auto: tried again' 'kee entware ' "$(auto_run)"
 assert_eq 'auto: next night is skipped' '' "$(auto_run)"
+
+rm -f "$TMP/last_auto"; AUTO_GROUPS=""
+assert_eq 'auto: only check' ' no' "$(auto_run) $([ -f "$TMP/last_auto" ] && echo yes || echo no)"
+
+# Upgrade from 0.2.0: the old switch (file auto) meant only the installation
+BASE="$TMP/old" CFG="$TMP/old/entware-care/config/config.conf"
+mkdir -p "${CFG%/*}"
+# Args: files that exist; stdout: AUTO_GROUPS, mode, lines of config.conf
+migrated() { rm -f "$TMP/mode" "$TMP/auto" "$TMP/last_check"; for f in "$@"; do : > "$TMP/$f"; done
+  migrate_mode; echo "[$AUTO_GROUPS] $(cat "$TMP/mode") $(tr '\n' ';' < "$CFG" 2>/dev/null)"; }
+assert_eq 'upgrade: it was on, still installs' '[kee entware] on AUTO_GROUPS="kee entware";' "$(migrated auto last_check)"
+printf 'UPDATE_HOUR=3\nAUTO_GROUPS=kee\n' > "$CFG"; AUTO_GROUPS=kee
+assert_eq 'upgrade: the choice stays' '[kee] on UPDATE_HOUR=3;AUTO_GROUPS=kee;' "$(migrated auto last_check)"
+assert_eq 'upgrade: it was off, only checks' '[] on UPDATE_HOUR=3;' "$(migrated last_check)"
+printf 'AUTO_GROUPS=kee\n' > "$CFG"
+assert_eq 'upgrade: done once' 'off AUTO_GROUPS=kee' "$(: > "$TMP/last_check"; echo off > "$TMP/mode"; migrate_mode; cat "$TMP/mode" "$CFG" | tr '\n' ' ' | sed 's/ $//')"
 
 # ── Channel ──
 OPKG_CONF="$TMP/opkg.conf" OPKG_LISTS="$TMP/lists" OPKG_DB="$TMP/db"

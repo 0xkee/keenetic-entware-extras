@@ -1061,11 +1061,32 @@ is_install_day() {
   [ "$age" -lt 0 ] || [ "$age" -ge $((AUTO_EVERY_DAYS * 86400 - 43200)) ]
 }
 
+is_enabled() { [ "$(cat "$STATE/mode" 2>/dev/null)" != "off" ]; }
+
+# Up to 0.2.0 the switch meant only automatic installation, the check was always
+# on: file "auto". Now the switch is for the whole daily run (file "mode"), and
+# AUTO_GROUPS tells what to install. Keep what the user had.
+migrate_mode() {
+  local cfg="$BASE/entware-care/config/config.conf"
+  if [ -f "$STATE/mode" ]; then return 0; fi
+  if [ -f "$STATE/auto" ]; then
+    if ! grep -q '^AUTO_GROUPS=' "$cfg" 2>/dev/null; then
+      AUTO_GROUPS="kee entware"
+      add_line "$cfg" "AUTO_GROUPS=\"$AUTO_GROUPS\""
+    fi
+    rm -f "$STATE/auto"
+  elif [ -f "$STATE/last_check" ]; then
+    AUTO_GROUPS=""
+    if [ -f "$cfg" ]; then sed -i '/^AUTO_GROUPS=/d' "$cfg"; fi
+  fi
+  echo on | put mode
+}
+
 do_auto() {
   local group started failed=""
   started="$(date +%s)"
   do_check || return 0
-  if [ ! -f "$STATE/auto" ]; then return 0; fi
+  if [ -z "$AUTO_GROUPS" ]; then return 0; fi  # only check
   if ! is_install_day; then
     say "Not the day to install updates: every $AUTO_EVERY_DAYS days"
     return 0
@@ -1103,7 +1124,8 @@ Usage: entware-care <command>
   configs keep|use FILE       keep the current file / take the new one
   configs merge FILE 1,3      take only these changes
   rollback                    restore the versions before an unfinished update
-  enable | disable            automatic updates on / off
+  enable | disable            daily check on / off; what it installs is set by
+                              AUTO_GROUPS in config.conf (by default nothing)
   dismiss [TARGET]            hide the results of updates; an update that waits
                               for its turn is cancelled
   log                         show the log
@@ -1171,6 +1193,7 @@ do_channel() {
 main() {
   local cmd="${1:-status}" arg="${2:-}" bg="" group="kee" only=""
   mkdir -p "$STATE" "${LOG_FILE%/*}"
+  migrate_mode
   case " $* " in *" --background "*) bg=1 ;; esac
   case " $cmd $* " in *" --quiet "*|*" auto "*|*" boot "*|*" --timer "*) VERBOSE="" ;; esac
   case "$arg" in --background|--quiet) arg="" ;; esac
@@ -1212,7 +1235,7 @@ main() {
       acquire_lock || exit 0  # the running job takes the queue when it is done
       VERBOSE=""; trim_log; run_queue ;;
     auto)
-      if ! is_update_hour; then exit 0; fi
+      if ! is_enabled || ! is_update_hour; then exit 0; fi
       require_lock; trim_log; do_auto ;;
     rollback)
       if [ "$arg" = "--timer" ]; then timer_rollback; exit $?; fi
@@ -1227,8 +1250,11 @@ main() {
       # Power loss or reboot in the middle of an update
       recover "the router was restarted during the update" ;;
     configs) shift; do_configs "$@" ;;
-    enable) : > "$STATE/auto"; do_schedule; echo "Automatic updates are on" ;;
-    disable) rm -f "$STATE/auto"; echo "Automatic updates are off" ;;
+    enable)
+      echo on | put mode
+      do_schedule
+      echo "Daily check is on. It installs: ${AUTO_GROUPS:-nothing, see AUTO_GROUPS in config.conf}" ;;
+    disable) echo off | put mode; echo "Daily check and automatic updates are off" ;;
     dismiss)
       shift
       if [ $# -eq 0 ]; then rm -f "$STATE/results"; exit 0; fi

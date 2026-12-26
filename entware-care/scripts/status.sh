@@ -46,8 +46,8 @@ next_install() {
 }
 
 # --- Collect ---
-_enabled=1
-if [ -f "$STATE/auto" ]; then _enabled=0; fi
+_enabled=0
+if [ "$(cat "$STATE/mode" 2>/dev/null)" = "off" ]; then _enabled=1; fi
 # Packages changed by hand since the last check: drop what is not old any more
 _opkg_db="/opt/lib/opkg/status"
 for _f in upgradable ahead; do
@@ -78,9 +78,11 @@ if [ -s "$STATE/last_update" ]; then
   IFS="$TAB" read -r _t _n < "$STATE/last_update"
   _last_update="$(ago "$_t") ($_n)"
 fi
-# Next automatic installation, like "2 Jan at 04:26". Empty: off or no cron job
+# Next automatic installation, like "2 Jan at 04:26". Empty: nothing is
+# installed automatically or no cron job
 _next="" _auto_text="Off"
-if [ "$_enabled" -eq 0 ]; then
+if [ "$_enabled" -eq 0 ] && [ -z "$AUTO_GROUPS" ]; then _auto_text="Check only"
+elif [ "$_enabled" -eq 0 ]; then
   case "$AUTO_EVERY_DAYS" in
     1) _auto_text="Daily" ;; 7) _auto_text="Weekly" ;; 30) _auto_text="Monthly" ;;
     *) _auto_text="Every $AUTO_EVERY_DAYS days" ;;
@@ -140,7 +142,7 @@ if [ -s "$STATE/check_error" ]; then
   _health="$_health
 warn${TAB}$(cat "$STATE/check_error")${TAB}Check the router internet connection"
 fi
-if ! pidof cron >/dev/null 2>&1 || ! grep -q 'entware-care\.sh auto' /opt/etc/crontab 2>/dev/null; then
+if [ "$_enabled" -eq 0 ] && { ! pidof cron >/dev/null 2>&1 || ! grep -q 'entware-care\.sh auto' /opt/etc/crontab 2>/dev/null; }; then
   _health="$_health
 warn${TAB}The daily check does not run${TAB}Run: /opt/etc/init.d/S10cron start; entware-care schedule"
 fi

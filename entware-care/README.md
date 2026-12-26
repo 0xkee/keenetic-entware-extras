@@ -32,8 +32,9 @@ opkg install entware-care
 - adds the daily run to `/opt/etc/crontab`,
 - checks for updates for the first time half a minute later.
 
-Updates are checked daily. Nothing is installed by itself until automatic
-updates are turned on (`entware-care enable` or the switch on the card).
+Updates are checked daily and counted in the WebUI. Nothing is installed by
+itself until you choose what to install: `AUTO_GROUPS`, or **Install
+Automatically** in the settings of the card.
 
 ## Commands
 
@@ -46,7 +47,7 @@ entware-care update core         # libc, busybox, opkg
 entware-care update geo-split    # only this package
 entware-care channel             # stable or dev; `channel dev` changes it
 entware-care downgrade           # return to the stable versions
-entware-care enable | disable    # automatic updates
+entware-care enable | disable    # daily check and automatic updates
 entware-care rollback            # restore versions after an interrupted update
 entware-care dismiss             # hide the results of updates
 entware-care log
@@ -112,7 +113,7 @@ Automatic updates never install older versions.
 
 ## Automatic updates
 
-Off by default. While they are on:
+By default updates are only checked. When `AUTO_GROUPS` is set:
 
 - The first installation is on the next night, then every `AUTO_EVERY_DAYS` days
   (weekly by default). `entware-care status` shows the next date.
@@ -174,7 +175,7 @@ The update channel is not here, see [Channels](#channels).
 |-----|---------|---------|
 | `UPDATE_HOUR` | `4` | hour of the daily run, router local time (cron itself runs in UTC, the script compares the hour) |
 | `AUTO_EVERY_DAYS` | `7` | days between automatic installations; the check is always daily, a failed installation is tried again the next night |
-| `AUTO_GROUPS` | `"kee entware"` | what automatic updates install: `kee` (Keenetic Extras), `entware`, `core` (`CORE_PKGS`) |
+| `AUTO_GROUPS` | `""` | what is installed automatically, separated by spaces; empty = only check. `kee` (Keenetic Extras), `entware`, `core` (`CORE_PKGS`) |
 | `HANG_MIN` | `60` | minutes before a running update counts as hung |
 | `VERIFY_TIMEOUT` | `180` | seconds to wait for services after an update |
 | `HEALTH_SKIP` | `"net-check"` | what health checks ignore: these packages and Entware daemons (process names), separated by spaces; empty = check everything |
@@ -214,7 +215,7 @@ entware-care/
     └── user-manual.ru.md
 
 /opt/var/lib/entware-care/          # state
-├── auto                            # exists = automatic updates are on
+├── mode                            # on / off: the daily check
 ├── last_auto                       # date of the last automatic installation
 ├── held                            # versions that were rolled back
 ├── upgradable, ahead               # updates; versions newer than in stable

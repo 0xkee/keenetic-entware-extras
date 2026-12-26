@@ -1,5 +1,5 @@
 Package: geo-split-data
-Version: 0.7.0
+Version: 0.7.1
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras
@@ -8,13 +8,13 @@ Description: GeoIP subnet data and domain lists for geo-split.
  Fallback data for geo-split cold start and offline operation.
 Section: net
 Priority: optional
-Filename: geo-split-data_0.7.0_all.ipk
-Size: 652695
-MD5sum: 153e4cc2b8f0ae4c73fa58b04e1586fc
-SHA256sum: 1c4bcacd9aefe67e11eebcc6e1364c4d904ff66ac3bb890f12fa82fa6788149b
+Filename: geo-split-data_0.7.1_all.ipk
+Size: 661238
+MD5sum: caceaa5f70a6efd703b8f52715cafb7d
+SHA256sum: 4e16eeaefac194f0820fb394ce7499f764de94d2afeac4ac4b0458547baf65c8
 
 Package: geo-split
-Version: 0.19.1
+Version: 0.20.1
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras, geo-split-data, ip-full, curl, bind-dig, aggregate6, coreutils-touch
@@ -25,10 +25,10 @@ Description: Split routing by GeoIP subnets and domain lists for Keenetic/Entwar
  Uses ip rule + ip route (no iptables fwmark) for Keenetic NDM compatibility.
 Section: net
 Priority: optional
-Filename: geo-split_0.19.1_all.ipk
-Size: 39306
-MD5sum: 0020d3993fe5fb61cdb9f8dc8364e9bc
-SHA256sum: 1f5fcd3d2265b9af88e0b4f70c7cb3d0b349de1953f0d650db220755c94cb902
+Filename: geo-split_0.20.1_all.ipk
+Size: 41039
+MD5sum: 129bd15da85f42e3c23dcbe37ff19219
+SHA256sum: cb8b6968d7ef522cee84961757a4e8474a6fabcf0df42b482e29dde3a7731ce6
 
 Package: keenetic-entware-extras
 Version: 0.23.0
@@ -106,7 +106,7 @@ MD5sum: 80f227f42df8c8e90bf255623c35ae3f
 SHA256sum: 3f4d77451f60350d430a67a623848605cc6ffd7fc0548e2435931bb923430df1
 
 Package: sys-tune
-Version: 0.2.0
+Version: 0.3.0
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.21.0)
@@ -117,10 +117,10 @@ Description: System improvements for Keenetic/Entware.
  Uses the zram.ko module shipped with the firmware; nothing is compiled.
 Section: utils
 Priority: optional
-Filename: sys-tune_0.2.0_all.ipk
-Size: 8786
-MD5sum: 3638ca7568f0c09f82909618d75deaa7
-SHA256sum: e6b854fd9fbff9d7d36ce6d096e6f0a678ed7430d4c403433bf31a91eabe1bff
+Filename: sys-tune_0.3.0_all.ipk
+Size: 9262
+MD5sum: 0691bf064108482bf6417faf062c38b7
+SHA256sum: b15c8d6d85aeab1c1c572bc2c912db81221640c1a6be7d6a88860a80126a007e
 
 Package: webui
 Version: 0.43.1

@@ -16,28 +16,38 @@ On the GitHub releases page, versions that are only in **dev** are marked *Pre-r
 Add the **stable** repository (recommended):
 
 ```sh
-cat >> /opt/etc/opkg.conf << 'EOF'
+cat >> /opt/etc/opkg.conf << EOF
 src/gz kee https://0xkee.github.io/keenetic-entware-extras/stable
-src/gz aggr6 https://0xkee.github.io/aggregate6/stable
+src/gz aggr6 https://0xkee.github.io/aggregate6/stable/$(opkg print-architecture | awk '$3 == 150 { print $2 }')
 EOF
 opkg update
 ```
 
 ## Switch Channel
 
-Switch from stable to dev:
+With [`entware-care`](../entware-care) (or in its settings in the WebUI):
 
 ```sh
-sed -i 's|/stable$|/dev|' /opt/etc/opkg.conf
+entware-care channel dev      # or stable
+```
+
+Without it, from stable to dev:
+
+```sh
+sed -i -E '/^src\/gz (kee|aggr6) /s#/stable(/|$)#/dev\1#' /opt/etc/opkg.conf
 opkg update
 ```
 
-Switch from dev to stable:
+From dev to stable:
 
 ```sh
-sed -i 's|/dev$|/stable|' /opt/etc/opkg.conf
-opkg update && opkg upgrade
+sed -i -E '/^src\/gz (kee|aggr6) /s#/dev(/|$)#/stable\1#' /opt/etc/opkg.conf
+opkg update
 ```
+
+`opkg upgrade` never installs older versions: after a change from dev to stable
+the installed packages stay as they are until stable catches up. To return to
+the stable versions at once, run `entware-care downgrade`.
 
 ## Available Packages
 

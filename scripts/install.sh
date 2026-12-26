@@ -21,6 +21,7 @@ AGGR6_FEED_NAME="aggr6"
 CHANNEL=""
 FORCE=false
 UNINSTALL=false
+CHANNEL_CHANGED=false
 
 # ── Output helpers ───────────────────────────────────────────────
 die()  { echo "❌ $*" >&2; exit 1; }
@@ -162,6 +163,24 @@ check_entware() {
     echo "  ✅ Entware detected"
 }
 
+# An update by entware-care may restore opkg.conf and packages as they were
+check_care_idle() {
+    local pid
+    pid=$(cat /opt/var/lib/entware-care/lock/pid 2>/dev/null || true)
+    if [ -n "$pid" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null \
+        | grep -q entware-care; then
+        die "Entware Care is working now (entware-care status). Try again when it is done."
+    fi
+}
+
+# Entware Care keeps its own list of updates: refresh it for the new channel.
+# Called at exit, because opkg runs one copy at a time.
+refresh_care() {
+    if $CHANNEL_CHANGED && [ -x /opt/bin/entware-care ]; then
+        /opt/bin/entware-care check --background >/dev/null 2>&1 || true
+    fi
+}
+
 check_root() {
     if [ "$(id -u)" != "0" ]; then
         die "Root privileges required. Run: su -c 'sh install.sh'"
@@ -261,6 +280,7 @@ add_feed() {
         sed -i "s|^src/gz ${FEED_NAME} .*|src/gz ${FEED_NAME} ${feed_url}|" \
             /opt/etc/opkg.conf
         echo "  🔄 Feed updated: ${FEED_NAME} → ${feed_url}"
+        CHANNEL_CHANGED=true
         # The index on disk belongs to the old channel
         rm -f "/opt/var/opkg-lists/${FEED_NAME}"
         return 0
@@ -428,7 +448,7 @@ update_index() {
     # $1 = "force" to skip freshness check (e.g. after channel change)
     # A plain-text index (left by installer < 0.22.1) is unreadable for opkg
     idx_file="/opt/var/opkg-lists/${FEED_NAME}"
-    if [ "${1-}" != "force" ] && ! $FORCE \
+    if [ "${1-}" != "force" ] && ! $FORCE && [ -f "$idx_file" ] \
         && gunzip -t < "$idx_file" 2>/dev/null; then
         age=$(( $(date +%s) - $(date -r "$idx_file" +%s 2>/dev/null || echo 0) ))
         if [ "$age" -lt 600 ]; then
@@ -965,6 +985,8 @@ main() {
     header
     check_root
     check_entware
+    check_care_idle
+    trap refresh_care EXIT
 
     # Non-interactive uninstall
     if $UNINSTALL; then

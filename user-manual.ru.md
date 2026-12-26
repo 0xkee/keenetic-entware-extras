@@ -73,9 +73,9 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 #### Подключение opkg-репозитория
 
 ```sh
-cat >> /opt/etc/opkg.conf << 'EOF'
+cat >> /opt/etc/opkg.conf << EOF
 src/gz kee https://0xkee.github.io/keenetic-entware-extras/stable
-src/gz aggr6 https://0xkee.github.io/aggregate6/stable
+src/gz aggr6 https://0xkee.github.io/aggregate6/stable/$(opkg print-architecture | awk '$3 == 150 { print $2 }')
 EOF
 opkg update
 ```
@@ -87,9 +87,17 @@ opkg update
 Переключение канала:
 
 ```sh
-sed -i 's|/stable$|/dev|' /opt/etc/opkg.conf
+entware-care channel dev        # или stable
+```
+
+То же делают настройки карточки **Entware Care** в WebUI и пункт `C` установщика. Без `entware-care`:
+
+```sh
+sed -i -E '/^src\/gz (kee|aggr6) /s#/stable(/|$)#/dev\1#' /opt/etc/opkg.conf
 opkg update
 ```
+
+При переходе с dev на stable установленные версии остаются, пока stable их не догонит: `opkg` версии не понижает. Вернуть их сразу — `entware-care downgrade`, см. [руководство entware-care](entware-care/docs/user-manual.ru.md#каналы-stable-и-dev).
 
 ### Установка пакетов
 

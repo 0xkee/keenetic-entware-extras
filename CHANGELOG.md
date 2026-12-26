@@ -7,6 +7,13 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- `scripts/install.sh`: after a change of the channel, `entware-care` (if installed) refreshes its list of updates
+
+### Fixed
+- `scripts/install.sh`: does not start while `entware-care` is working: its rollback would undo the changes
+- Manual setup in the docs: the `aggr6` repository address had no architecture (404), and the channel commands missed it
+
 ## [0.24.0] - 2026-12-26
 
 ### Added

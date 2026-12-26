@@ -62,9 +62,9 @@
 ### Шаг 1. Подключить opkg-репозиторий
 
 ```sh
-cat >> /opt/etc/opkg.conf << 'EOF'
+cat >> /opt/etc/opkg.conf << EOF
 src/gz kee https://0xkee.github.io/keenetic-entware-extras/stable
-src/gz aggr6 https://0xkee.github.io/aggregate6/stable
+src/gz aggr6 https://0xkee.github.io/aggregate6/stable/$(opkg print-architecture | awk '$3 == 150 { print $2 }')
 EOF
 opkg update
 ```

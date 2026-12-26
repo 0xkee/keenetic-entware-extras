@@ -14,6 +14,16 @@ assert_eq 'format_age formats minutes' '8m 42s' "$(format_age 522)"
 assert_eq 'format_age formats hours' '1h 15m 3s' "$(format_age 4503)"
 assert_eq 'format_age formats days' '2d 5h 30m' "$(format_age 192600)"
 
+_OPKG_STATUS=$(mktemp)
+printf 'Package: a\nVersion: 1.0-1\nStatus: install user installed\n\nPackage: ab\nVersion: 2.0\nStatus: install user installed\n\nPackage: gone\nVersion: 3\nStatus: deinstall ok not-installed\n' > "$_OPKG_STATUS"
+assert_eq 'installed_pkg_version matches the whole name' '1.0-1' "$(installed_pkg_version a)"
+assert_eq 'installed_pkg_version reads the next package' '2.0' "$(installed_pkg_version ab)"
+assert_eq 'installed_pkg_version skips removed packages' '' "$(installed_pkg_version gone)"
+assert_eq 'installed_pkg_version: unknown package' '' "$(installed_pkg_version zzz)"
+rm -f "$_OPKG_STATUS"
+_OPKG_STATUS=/nonexistent
+assert_eq 'installed_pkg_version: no database' '' "$(installed_pkg_version a)"
+
 assert_eq 'format_size_kb formats kilobytes' '432 KB' "$(format_size_kb 432)"
 assert_eq 'format_size_kb formats megabytes' '11.1 MB' "$(format_size_kb 11366)"
 assert_eq 'format_size_kb formats gigabytes' '1.2 GB' "$(format_size_kb 1258291)"

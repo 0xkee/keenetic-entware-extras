@@ -126,14 +126,19 @@ update_pid_file() {
   printf '%s\n%s\n' "$$" "$(awk '{printf "%d", $1}' /proc/uptime)" > "$1"
 }
 
-# Read installed package version via opkg.
-# Uses 'opkg list-installed' (fast, reliable on Entware) instead of
-# 'opkg info' which may return empty or stale data.
-# Output format: "pkg - version" → extract version field.
+# Read installed package version from the opkg database.
+# Does not call opkg: it allows one copy at a time, so a status page would get
+# no version during an update, and could even make that update fail.
 # Args: $1 - package name
+# Env: _OPKG_STATUS - override database path (tests)
 # stdout: version string, or empty if not installed
 installed_pkg_version() {
-  opkg list-installed "$1" 2>/dev/null | awk -F ' - ' '{print $2}'
+  awk -v name="$1" '
+    /^Package:/ { found = ($2 == name); version = "" }
+    found && /^Version:/ { version = $2 }
+    found && /^Status:.* installed$/ { ok = 1 }
+    /^$/ { if (found && ok) exit; found = 0; ok = 0 }
+    END { if (found && ok) print version }' "${_OPKG_STATUS:-/opt/lib/opkg/status}" 2>/dev/null || true
 }
 
 # Total physical RAM in MB (MemTotal from /proc/meminfo).
@@ -178,11 +183,11 @@ json_escape_val() {
   printf '%s' "$1" | awk '
     BEGIN { ORS="" }
     {
-      gsub(/\\/, "\\\\")
-      gsub(/"/, "\\\"")
-      gsub(/\t/, "\\t")
+      gsub(/[\\"]/, "\\\\&")  # "\\\"" as a replacement loses the backslash in BusyBox awk
+      n = split($0, part, "\t"); line = part[1]
+      for (i = 2; i <= n; i++) line = line "\\t" part[i]
       if (NR > 1) printf "\\n"
-      printf "%s", $0
+      printf "%s", line
     }
   '
 }

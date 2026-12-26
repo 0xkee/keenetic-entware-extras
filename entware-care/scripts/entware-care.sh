@@ -985,7 +985,7 @@ do_rollback() {
     if [ "$old" != "-" ] && [ "$(installed_pkg_version "$name")" != "$old" ]; then wrong="$wrong $name"; fi
   done < "$TXN/plan"
   if [ -n "$wrong" ]; then
-    # Keep the saved packages: tried again after a reboot, by the daily run or
+    # Keep the saved packages: tried again after a reboot, by the automatic run or
     # by `entware-care rollback`, but not every minute
     drop_timer
     refresh_list; write_health
@@ -1053,18 +1053,18 @@ is_update_hour() {
 
 # Half a day of slack: the run never starts at exactly the same second.
 # A date in the future means the clock was wrong: do not wait for it.
-is_install_day() {
+is_run_day() {
   local last age
   last="$(cat "$STATE/last_auto" 2>/dev/null || true)"
   if [ -z "$last" ]; then return 0; fi
   age=$(($(date +%s) - last))
-  [ "$age" -lt 0 ] || [ "$age" -ge $((AUTO_EVERY_DAYS * 86400 - 43200)) ]
+  [ "$age" -lt 0 ] || [ "$age" -ge $((CHECK_EVERY_DAYS * 86400 - 43200)) ]
 }
 
 is_enabled() { [ "$(cat "$STATE/mode" 2>/dev/null)" != "off" ]; }
 
 # Up to 0.2.0 the switch meant only automatic installation, the check was always
-# on: file "auto". Now the switch is for the whole daily run (file "mode"), and
+# on: file "auto". Now the switch is for the whole automatic run (file "mode"), and
 # AUTO_GROUPS tells what to install. Keep what the user had.
 migrate_mode() {
   local cfg="$BASE/entware-care/config/config.conf"
@@ -1086,18 +1086,14 @@ do_auto() {
   local group started failed=""
   started="$(date +%s)"
   do_check || return 0
-  if [ -z "$AUTO_GROUPS" ]; then return 0; fi  # only check
-  if ! is_install_day; then
-    say "Not the day to install updates: every $AUTO_EVERY_DAYS days"
-    return 0
-  fi
+  if [ -f "$STATE/check_error" ]; then failed=1; fi  # a part of repositories
   # Separate groups: a failure in one does not touch the other
   # Core first: new versions of the others may need it
   for group in core kee entware; do
     if [ -f "$TXN/armed" ]; then return 0; fi
     if in_list "$group" "$AUTO_GROUPS"; then do_update "$group" auto || failed=1; fi
   done
-  # After a failure the next night is an installation day again
+  # After a failure it is tried again the next night
   if [ -z "$failed" ]; then echo "$started" | put last_auto; fi
 }
 
@@ -1124,8 +1120,9 @@ Usage: entware-care <command>
   configs keep|use FILE       keep the current file / take the new one
   configs merge FILE 1,3      take only these changes
   rollback                    restore the versions before an unfinished update
-  enable | disable            daily check on / off; what it installs is set by
-                              AUTO_GROUPS in config.conf (by default nothing)
+  enable | disable            automatic check on / off; how often it runs and
+                              what it installs is set by CHECK_EVERY_DAYS and
+                              AUTO_GROUPS in config.conf (daily, nothing)
   dismiss [TARGET]            hide the results of updates; an update that waits
                               for its turn is cancelled
   log                         show the log
@@ -1235,7 +1232,7 @@ main() {
       acquire_lock || exit 0  # the running job takes the queue when it is done
       VERBOSE=""; trim_log; run_queue ;;
     auto)
-      if ! is_enabled || ! is_update_hour; then exit 0; fi
+      if ! is_enabled || ! is_update_hour || ! is_run_day; then exit 0; fi
       require_lock; trim_log; do_auto ;;
     rollback)
       if [ "$arg" = "--timer" ]; then timer_rollback; exit $?; fi
@@ -1253,8 +1250,8 @@ main() {
     enable)
       echo on | put mode
       do_schedule
-      echo "Daily check is on. It installs: ${AUTO_GROUPS:-nothing, see AUTO_GROUPS in config.conf}" ;;
-    disable) echo off | put mode; echo "Daily check and automatic updates are off" ;;
+      echo "Automatic check is on. It installs: ${AUTO_GROUPS:-nothing, see AUTO_GROUPS in config.conf}" ;;
+    disable) echo off | put mode; echo "Automatic check and updates are off" ;;
     dismiss)
       shift
       if [ $# -eq 0 ]; then rm -f "$STATE/results"; exit 0; fi

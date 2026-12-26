@@ -15,7 +15,7 @@ if [ ! -f /opt/var/lib/entware-care/last_check ]; then
     ( trap '' HUP; sleep 30; exec "$CARE" check ) > /dev/null 2>&1 < /dev/null &
 fi
 
-echo "entware-care installed. It checks for updates daily; what to install"
+echo "entware-care installed. It checks for updates every day; what to install"
 echo "automatically is up to you (AUTO_GROUPS in config.conf, or WebUI settings)."
 echo "  Status:  entware-care status"
 echo "  Update:  entware-care update"

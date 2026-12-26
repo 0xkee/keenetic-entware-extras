@@ -9,7 +9,7 @@ rollback, and health checks. Works from the command line; the WebUI card
 **Why:**
 - **`opkg upgrade` has no way back.** If a new version breaks a service or DNS,
   you have to find and install the old one by hand, often without Internet.
-- **Updates are easy to miss.** Here they are checked daily and counted in the WebUI.
+- **Updates are easy to miss.** Here they are checked by themselves and counted in the WebUI.
 - **Changed settings.** opkg silently leaves the new defaults in `*-opkg` files;
   here you can compare them with yours.
 
@@ -29,10 +29,10 @@ opkg install entware-care
 
 `postinst` automatically:
 - creates the `entware-care` command,
-- adds the daily run to `/opt/etc/crontab`,
+- adds the automatic run to `/opt/etc/crontab`,
 - checks for updates for the first time half a minute later.
 
-Updates are checked daily and counted in the WebUI. Nothing is installed by
+Updates are checked daily by default and counted in the WebUI. Nothing is installed by
 itself until you choose what to install: `AUTO_GROUPS`, or **Install
 Automatically** in the settings of the card.
 
@@ -47,7 +47,7 @@ entware-care update core         # libc, busybox, opkg
 entware-care update geo-split    # only this package
 entware-care channel             # stable or dev; `channel dev` changes it
 entware-care downgrade           # return to the stable versions
-entware-care enable | disable    # daily check and automatic updates
+entware-care enable | disable    # automatic check and updates
 entware-care rollback            # restore versions after an interrupted update
 entware-care dismiss             # hide the results of updates
 entware-care log
@@ -113,11 +113,12 @@ Automatic updates never install older versions.
 
 ## Automatic updates
 
-By default updates are only checked. When `AUTO_GROUPS` is set:
+There is one schedule: every `CHECK_EVERY_DAYS` days (daily by default) at
+`UPDATE_HOUR` the router checks for updates, then installs `AUTO_GROUPS`. By
+default that is nothing, it only checks. `entware-care status` shows the next date.
 
-- The first installation is on the next night, then every `AUTO_EVERY_DAYS` days
-  (weekly by default). `entware-care status` shows the next date.
-- If the router was off or the installation failed, it is tried again the next night.
+- If the router was off, or the check or installation failed, it is tried again
+  the next night.
 - Nothing is installed if a service or DNS is already not working before the
   update: a broken update could not be told from a good one.
 - A version that was rolled back is skipped until a newer one appears. You can
@@ -133,7 +134,7 @@ and on the card:
 - DNS,
 - the opkg database: damaged, or with packages that are not fully installed,
 - programs that still use libraries replaced by an update (restart the router),
-- the daily check itself: `cron` is running and has the job.
+- the automatic check itself: `cron` is running and has the job.
 
 What you turned off yourself is not reported. `HEALTH_SKIP` excludes more, for
 example `HEALTH_SKIP="net-check transmission-daemon"`. By default it has
@@ -173,8 +174,8 @@ The update channel is not here, see [Channels](#channels).
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `UPDATE_HOUR` | `4` | hour of the daily run, router local time (cron itself runs in UTC, the script compares the hour) |
-| `AUTO_EVERY_DAYS` | `7` | days between automatic installations; the check is always daily, a failed installation is tried again the next night |
+| `UPDATE_HOUR` | `4` | hour of the automatic run, router local time (cron itself runs in UTC, the script compares the hour) |
+| `CHECK_EVERY_DAYS` | `1` | days between automatic runs (check and installation), 1–365; after a failure it is tried again the next night |
 | `AUTO_GROUPS` | `""` | what is installed automatically, separated by spaces; empty = only check. `kee` (Keenetic Extras), `entware`, `core` (`CORE_PKGS`) |
 | `HANG_MIN` | `60` | minutes before a running update counts as hung |
 | `VERIFY_TIMEOUT` | `180` | seconds to wait for services after an update |
@@ -215,8 +216,8 @@ entware-care/
     └── user-manual.ru.md
 
 /opt/var/lib/entware-care/          # state
-├── mode                            # on / off: the daily check
-├── last_auto                       # date of the last automatic installation
+├── mode                            # on / off: the automatic check
+├── last_auto                       # date of the last successful automatic run
 ├── held                            # versions that were rolled back
 ├── upgradable, ahead               # updates; versions newer than in stable
 ├── health, results                 # shown by status.sh

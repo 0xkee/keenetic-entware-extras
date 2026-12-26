@@ -97,8 +97,8 @@ A home for system-level tweaks, with status and settings in the web dashboard. I
 
 Saves the current packages and settings before every update. If a service or DNS that worked before stops working, or the router restarts midway, the previous versions come back by themselves.
 
-- Daily check for updates, a red counter in the web dashboard
-- Update with one button, or automatically every day, week or month (by default it only checks)
+- Checks for updates by itself (daily by default), a red counter in the web dashboard
+- Update with one button, or automatically after each check: every day, week or month (by default it only checks)
 - You choose what is installed automatically: these packages, all of Entware, or also its core (libc, busybox, opkg)
 - Health checks: free space, services, DNS, package database
 - New default settings after updates: compare with yours and take only the changes you want

@@ -31,13 +31,13 @@ ago() {
 _tz="$(cat /etc/TZ 2>/dev/null || true)"
 local_date() { if [ -n "$_tz" ]; then TZ="$_tz" date "$@"; else date "$@"; fi; }
 
-# The first UPDATE_HOUR:minute on an installation day, see is_install_day
+# The first UPDATE_HOUR:minute on a day of the automatic run, see is_run_day
 # Args: $1 - minute
-next_install() {
+next_run() {
   local from="$_now" last due wait
   last="$(cat "$STATE/last_auto" 2>/dev/null || true)"
   if [ -n "$last" ] && [ "$last" -le "$_now" ]; then
-    due=$((last + AUTO_EVERY_DAYS * 86400 - 43200))
+    due=$((last + CHECK_EVERY_DAYS * 86400 - 43200))
     if [ "$due" -gt "$from" ]; then from="$due"; fi
   fi
   wait="$(local_date -d "@$from" '+%H %M' | awk -v h="$UPDATE_HOUR" -v m="$1" '
@@ -76,20 +76,20 @@ if [ -s "$STATE/last_check" ]; then _last_check="$(ago "$(cat "$STATE/last_check
 _last_update="None yet"
 if [ -s "$STATE/last_update" ]; then
   IFS="$TAB" read -r _t _n < "$STATE/last_update"
-  _last_update="$(ago "$_t") ($_n)"
+  _last_update="$(ago "$_t"), $_n package"
+  if [ "$_n" -ne 1 ]; then _last_update="${_last_update}s"; fi
 fi
-# Next automatic installation, like "2 Jan at 04:26". Empty: nothing is
-# installed automatically or no cron job
-_next="" _auto_text="Off"
-if [ "$_enabled" -eq 0 ] && [ -z "$AUTO_GROUPS" ]; then _auto_text="Check only"
-elif [ "$_enabled" -eq 0 ]; then
-  case "$AUTO_EVERY_DAYS" in
+# Next automatic run, like "2 Jan at 04:26". Empty: it is off or no cron job
+_next="" _auto_text="Off, no automatic check"
+if [ "$_enabled" -eq 0 ]; then
+  case "$CHECK_EVERY_DAYS" in
     1) _auto_text="Daily" ;; 7) _auto_text="Weekly" ;; 30) _auto_text="Monthly" ;;
-    *) _auto_text="Every $AUTO_EVERY_DAYS days" ;;
+    *) _auto_text="Every $CHECK_EVERY_DAYS days" ;;
   esac
+  if [ -z "$AUTO_GROUPS" ]; then _auto_text="Check only"; fi
   _minute="$(awk '/entware-care\.sh auto/ { print $1; exit }' /opt/etc/crontab 2>/dev/null || true)"
   if [ -n "$_minute" ]; then
-    _next="$(next_install "$_minute")"
+    _next="$(next_run "$_minute")"
     _auto_text="$_auto_text, next: $_next"
   fi
 fi
@@ -144,7 +144,7 @@ warn${TAB}$(cat "$STATE/check_error")${TAB}Check the router internet connection"
 fi
 if [ "$_enabled" -eq 0 ] && { ! pidof cron >/dev/null 2>&1 || ! grep -q 'entware-care\.sh auto' /opt/etc/crontab 2>/dev/null; }; then
   _health="$_health
-warn${TAB}The daily check does not run${TAB}Run: /opt/etc/init.d/S10cron start; entware-care schedule"
+warn${TAB}The automatic check does not run${TAB}Run: /opt/etc/init.d/S10cron start; entware-care schedule"
 fi
 if [ -s "$STATE/health" ]; then
   _health="$_health

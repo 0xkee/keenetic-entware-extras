@@ -7,6 +7,15 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Changed
+- One schedule instead of two: `CHECK_EVERY_DAYS` (1 by default) sets how often updates are checked for, and those chosen in `AUTO_GROUPS` are installed right after the check. A failed check or installation is tried again the next night
+- `status` shows the next run also when updates are only checked. Clearer texts: "2 packages" instead of "(2)" after the last update, "Off, no automatic check" when the switch is off
+
+### Removed
+- `AUTO_EVERY_DAYS`: a value in `config.conf` is ignored, set `CHECK_EVERY_DAYS` instead
+
 ## [0.3.0] - 2026-12-26
 
 ### Changed

@@ -63,37 +63,42 @@ ROUTER_TZ='XXX-5'
 assert_eq 'other hour is skipped' 'no' "$(is_update_hour || echo no)"
 
 # Installation days
-# shellcheck disable=SC2034  # used by is_install_day
-AUTO_EVERY_DAYS=7
-install_day() { is_install_day && echo yes || echo no; }
+# shellcheck disable=SC2034  # used by is_run_day
+CHECK_EVERY_DAYS=7
+run_day() { is_run_day && echo yes || echo no; }
 rm -f "$TMP/last_auto"
-assert_eq 'install day: never installed' 'yes' "$(install_day)"
+assert_eq 'run day: never ran' 'yes' "$(run_day)"
 echo $(($(date +%s) - 6 * 86400)) > "$TMP/last_auto"
-assert_eq 'install day: 6 of 7 days' 'no' "$(install_day)"
+assert_eq 'run day: 6 of 7 days' 'no' "$(run_day)"
 echo $(($(date +%s) - 7 * 86400 + 60)) > "$TMP/last_auto"
-assert_eq 'install day: a minute less than 7 days' 'yes' "$(install_day)"
+assert_eq 'run day: a minute less than 7 days' 'yes' "$(run_day)"
 echo $(($(date +%s) + 86400)) > "$TMP/last_auto"
-assert_eq 'install day: date in the future' 'yes' "$(install_day)"
+assert_eq 'run day: date in the future' 'yes' "$(run_day)"
 
-# The scheduled run: which nights install, when the date is saved
+# The automatic run: what it installs, when the date is saved
 # shellcheck disable=SC2329  # used by do_auto
 {
-do_check() { :; }
+do_check() { [ "$CHECK" != dead ]; }
 do_update() { echo "$1" >> "$TMP/ran"; [ "$1" != "$BAD" ]; }
 }
 auto_run() { : > "$TMP/ran"; do_auto > /dev/null; tr '\n' ' ' < "$TMP/ran"; }
 # shellcheck disable=SC2034
 AUTO_GROUPS="kee entware" TXN="$TMP/txn"
 rm -f "$TMP/last_auto"
-BAD=kee
+BAD=kee CHECK=ok
 assert_eq 'auto: failure does not stop the other group' 'kee entware ' "$(auto_run)"
 assert_eq 'auto: failure, the date is not saved' 'no' "$([ -f "$TMP/last_auto" ] && echo yes || echo no)"
 BAD=""
 assert_eq 'auto: tried again' 'kee entware ' "$(auto_run)"
-assert_eq 'auto: next night is skipped' '' "$(auto_run)"
+assert_eq 'auto: success, the date is saved' 'no' "$(run_day)"
 
 rm -f "$TMP/last_auto"; AUTO_GROUPS=""
-assert_eq 'auto: only check' ' no' "$(auto_run) $([ -f "$TMP/last_auto" ] && echo yes || echo no)"
+assert_eq 'auto: only check, the date is saved' ' no' "$(auto_run) $(run_day)"
+rm -f "$TMP/last_auto"; CHECK=dead
+assert_eq 'auto: no repository answered, tried again' ' yes' "$(auto_run) $(run_day)"
+CHECK=ok; echo x > "$TMP/check_error"
+assert_eq 'auto: one repository did not answer, tried again' ' yes' "$(auto_run) $(run_day)"
+rm -f "$TMP/check_error"
 
 # Upgrade from 0.2.0: the old switch (file auto) meant only the installation
 BASE="$TMP/old" CFG="$TMP/old/entware-care/config/config.conf"

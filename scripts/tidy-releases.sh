@@ -5,11 +5,11 @@
 # Git tags are never deleted, so any version can be rebuilt.
 #
 # Usage: scripts/tidy-releases.sh [--apply]    # default: only show the changes
-# Env:   KEEP (default 5), GH_REPO (default: repo of the current directory)
+# Env:   KEEP (default 15), GH_REPO (default: repo of the current directory)
 # Requires: gh (authenticated)
 set -euo pipefail
 
-KEEP="${KEEP:-5}"
+KEEP="${KEEP:-15}"
 APPLY=false
 [ "${1:-}" = "--apply" ] && APPLY=true
 [[ "$KEEP" =~ ^[1-9][0-9]*$ ]] || { echo "KEEP must be a positive number" >&2; exit 1; }

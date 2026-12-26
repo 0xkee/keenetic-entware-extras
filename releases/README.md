@@ -9,7 +9,7 @@ Pre-built `.ipk` packages for Keenetic routers running Entware.
 | **stable** | `https://0xkee.github.io/keenetic-entware-extras/stable` | Recommended. Tested releases |
 | **dev** | `https://0xkee.github.io/keenetic-entware-extras/dev` | Bleeding edge. Latest builds |
 
-On the GitHub releases page, versions that are only in **dev** are marked *Pre-release*. The mark is removed when a version reaches **stable**. The page keeps the last five releases of each package and the versions in **stable**; older versions remain as git tags.
+On the GitHub releases page, versions that are only in **dev** are marked *Pre-release*. The mark is removed when a version reaches **stable**. The page keeps the last 15 releases of each package and the versions in **stable**; older versions remain as git tags.
 
 ## Quick Setup
 

@@ -44,13 +44,15 @@ entware-care update              # Keenetic Extras packages
 entware-care update entware      # Entware packages
 entware-care update core         # libc, busybox, opkg
 entware-care update geo-split    # only this package
+entware-care channel             # stable or dev; `channel dev` changes it
+entware-care downgrade           # return to the stable versions
 entware-care enable | disable    # automatic updates
 entware-care rollback            # restore versions after an interrupted update
 entware-care dismiss             # hide the results of updates
 entware-care log
 ```
 
-`check` and `update` accept `--background`. `kee-status` includes entware-care.
+`check`, `update`, `channel` and `downgrade` accept `--background`. `kee-status` includes entware-care.
 
 ## How an update works
 
@@ -78,6 +80,35 @@ Good to know:
   not block updates from the others.
 - Packages pinned with `opkg flag hold` are not offered.
 - An update that would remove a package is refused: it could not be rolled back.
+
+## Channels
+
+Keenetic Extras packages come from **stable** (tested) or **dev** (first to get
+new versions). Entware packages have no channels.
+
+```sh
+entware-care channel stable
+```
+
+The channel is kept only in `/opt/etc/opkg.conf` (`kee` and `aggr6`), so
+`install.sh` and entware-care always agree. If `kee` is not our standard
+repository, the channel is not shown and cannot be changed here. If the new
+channel does not answer, nothing changes.
+
+**From dev to stable**, installed versions may be newer than in stable. opkg does
+not install older ones, so by default they stay and updates continue when stable
+catches up. `entware-care status` and the card list such packages.
+
+`entware-care downgrade` (**Return to stable** on the card) installs the stable
+versions at once, with the same saved copies, checks and rollback as an update.
+These packages stay:
+
+- not in stable yet,
+- needed in the newer version by a package that stays,
+- pinned with `opkg flag hold`.
+
+Settings are not converted: an older version ignores options it does not know.
+Automatic updates never install older versions.
 
 ## Automatic updates
 
@@ -132,6 +163,8 @@ The last 10 copies are kept.
 
 ## Configuration
 
+The update channel is not here, see [Channels](#channels).
+
 `/opt/keenetic-entware-extras/entware-care/config/config.conf` (or WebUI → edit button):
 
 | Key | Default | Meaning |
@@ -178,7 +211,8 @@ entware-care/
 ├── auto                            # exists = automatic updates are on
 ├── last_auto                       # date of the last automatic installation
 ├── held                            # versions that were rolled back
-├── upgradable, health, results     # shown by status.sh
+├── upgradable, ahead               # updates; versions newer than in stable
+├── health, results                 # shown by status.sh
 ├── queue/                          # updates that wait, one file per target
 ├── config-backup/                  # settings saved by `configs`
 └── txn/                            # only during an update: old and new .ipk,

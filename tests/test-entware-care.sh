@@ -91,6 +91,74 @@ BAD=""
 assert_eq 'auto: tried again' 'kee entware ' "$(auto_run)"
 assert_eq 'auto: next night is skipped' '' "$(auto_run)"
 
+# ── Channel ──
+OPKG_CONF="$TMP/opkg.conf" OPKG_LISTS="$TMP/lists" OPKG_DB="$TMP/db"
+mkdir -p "$OPKG_LISTS"
+cat > "$OPKG_CONF" <<C
+src/gz entware http://bin.entware.net/mipselsf-k3.4/dev
+src/gz kee $KEE_FEED/dev
+src/gz aggr6 $AGGR6_FEED/dev/mipsel-3.4
+dest root /
+C
+assert_eq 'channel: read' 'dev' "$(get_channel)"
+assert_eq 'channel: only our repositories change' "src/gz entware http://bin.entware.net/mipselsf-k3.4/dev
+src/gz kee $KEE_FEED/stable
+src/gz aggr6 $AGGR6_FEED/stable/mipsel-3.4
+dest root /" "$(conf_with_channel stable < "$OPKG_CONF")"
+echo 'src/gz kee http://mirror/dev' > "$TMP/other.conf"
+assert_eq 'channel: other repository is not touched' 'src/gz kee http://mirror/dev' "$(conf_with_channel stable < "$TMP/other.conf")"
+OPKG_CONF="$TMP/other.conf"
+assert_eq 'channel: other repository has no channel' '' "$(get_channel)"
+OPKG_CONF="$TMP/opkg.conf"
+# shellcheck disable=SC2329  # used by switch_channel
+curl() { return 22; }
+cp "$OPKG_CONF" "$TMP/conf.before"
+assert_eq 'channel: no answer' 'refused' "$(switch_channel stable > /dev/null 2>&1 || echo refused)"
+assert_eq 'channel: no answer, opkg.conf is the same' '' "$(cmp "$OPKG_CONF" "$TMP/conf.before" 2>&1)"
+unset -f curl
+conf_with_channel stable < "$TMP/conf.before" > "$OPKG_CONF"
+
+# Args: name version depends [status]
+db_pkg() { printf 'Package: %s\nVersion: %s\nDepends: %s\nStatus: install %s installed\n\n' "$1" "$2" "$3" "${4:-user}"; }
+feed_pkg() { printf 'Package: %s\nVersion: %s\nDepends: %s\nFilename: %s_%s_all.ipk\n\n' "$1" "$2" "$3" "$1" "$2"; }
+{ db_pkg cron 1 ''
+  db_pkg keenetic-entware-extras 0.24.0 cron
+  db_pkg webui 0.10.0 'keenetic-entware-extras (>= 0.21.1)'
+  db_pkg sys-tune 0.3.1 'keenetic-entware-extras (>= 0.21.0)'
+  db_pkg aggregate6 0.3.1-1 ''
+  db_pkg entware-care 0.1.0 'keenetic-entware-extras (>= 0.24.0), cron'; } > "$OPKG_DB"
+{ feed_pkg keenetic-entware-extras 0.23.0 cron
+  feed_pkg webui 0.9.0 'keenetic-entware-extras (>= 0.21.1)'
+  feed_pkg sys-tune 0.3.0 'keenetic-entware-extras (>= 0.21.0)'; } | gzip > "$OPKG_LISTS/kee"
+feed_pkg aggregate6 0.3.1-1 '' | gzip > "$OPKG_LISTS/aggr6"
+ahead() { feed_packages | find_ahead | tr '\t' ' ' | cut -d' ' -f2-; }
+assert_eq 'ahead: what a kept package needs is kept too' 'keenetic-entware-extras 0.24.0 0.23.0 keep
+webui 0.10.0 0.9.0 back
+sys-tune 0.3.1 0.3.0 back
+entware-care 0.1.0 - keep' "$(ahead)"
+
+write_ahead
+# shellcheck disable=SC2329  # used by do_downgrade
+apply_plan() { cp "$TXN/plan" "$TMP/plan"; echo "$1" >> "$TMP/plan"; }
+do_downgrade > /dev/null
+assert_eq 'downgrade: plan' "webui${T}0.10.0${T}0.9.0${T}$KEE_FEED/stable/webui_0.9.0_all.ipk
+sys-tune${T}0.3.1${T}0.3.0${T}$KEE_FEED/stable/sys-tune_0.3.0_all.ipk
+back" "$(cat "$TMP/plan")"
+cp "$TMP/conf.before" "$OPKG_CONF"
+assert_eq 'downgrade: refused in dev' 'refused' "$(do_downgrade > /dev/null || echo refused)"
+write_ahead
+assert_eq 'ahead: nothing in dev' '' "$(cat "$TMP/ahead")"
+
+rm "$OPKG_LISTS/aggr6"
+assert_eq 'ahead: unread list is not a missing package' '' "$(ahead | grep aggregate6 || true)"
+{ db_pkg geo-split 2 'geo-split-data (>= 2)'; db_pkg geo-split-data 2 'webui (>= 2)'; db_pkg webui 2 ''; db_pkg sys-tune 2 '' hold,user; db_pkg net-check 2 ''; } > "$OPKG_DB"
+{ feed_pkg geo-split-data 1 ''; feed_pkg webui 1 ''; feed_pkg sys-tune 1 ''; feed_pkg net-check 1 'curl'; } | gzip > "$OPKG_LISTS/kee"
+assert_eq 'ahead: chain, pinned, missing dependency' 'geo-split 2 - keep
+geo-split-data 2 1 keep
+net-check 2 1 keep
+webui 2 1 keep
+sys-tune 2 1 keep' "$(ahead)"
+
 printf 'one\ntwo\nthree\nmine\n' > "$TMP/c"
 printf 'zero\none\nTWO\nthree\n' > "$TMP/c-opkg"
 assert_eq 'merge: insert only' 'zero one two three mine' "$(config_merged "$TMP/c" 1 | tr '\n' ' ' | sed 's/ $//')"

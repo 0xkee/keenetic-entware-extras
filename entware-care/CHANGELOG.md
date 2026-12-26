@@ -7,6 +7,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Added
+- `entware-care channel [stable|dev]`: shows or changes the update channel of Keenetic Extras packages. Nothing is installed by the change itself. If the new channel does not answer, the old one stays
+- Installed versions that are newer than in stable are listed in `status`. By default they stay until stable catches up
+- `entware-care downgrade`: return to the stable versions, with the same saved copies, checks and automatic rollback as an update. Packages that are not in stable, are pinned, or are needed by the remaining ones stay
+- `status.sh --json`: fields `channel` and `ahead`
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

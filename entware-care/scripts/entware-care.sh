@@ -29,10 +29,15 @@ QUEUE="$STATE/queue"  # updates that wait: one empty file per target
 CRON_FILE="/opt/etc/crontab"
 SELF="$BASE/entware-care/scripts/entware-care.sh"
 KEE_PKGS="keenetic-entware-extras geo-split geo-split-data smartdns-geo-conf smartdns-redirect net-check webui sys-tune entware-care aggregate6"
+OPKG_CONF="/opt/etc/opkg.conf"
+OPKG_LISTS="/opt/var/opkg-lists"
+OPKG_DB="/opt/lib/opkg/status"
+KEE_FEED="https://0xkee.github.io/keenetic-entware-extras"
+AGGR6_FEED="https://0xkee.github.io/aggregate6"
 KEE_RELEASES="https://github.com/0xkee/keenetic-entware-extras/releases/download"
 AGGR6_RELEASES="https://github.com/0xkee/aggregate6/releases/download"
 TAB="$(printf '\t')"
-# What the job is for: a group, package names, or "-" for a check. The WebUI
+# What the job is for: a group, package names, "downgrade", or "-" for a check. The WebUI
 # shows progress and result where the update was started.
 TARGET="-"
 VERBOSE=1  # print the log to stdout too; off for cron, boot and the WebUI
@@ -129,7 +134,7 @@ require_lock() {
 
 in_list() { case " $2 " in *" $1 "*) return 0 ;; esac; return 1; }
 
-is_group() { case "$1" in kee|entware|core) return 0 ;; esac; return 1; }
+is_group() { case "$1" in kee|entware|core|downgrade) return 0 ;; esac; return 1; }
 
 pkg_group() {
   if in_list "$1" "$KEE_PKGS"; then echo kee
@@ -214,6 +219,128 @@ plan_kb() {
     /^Package:/ { p = $2 } /^Version:/ { v = $2 } $1 == field { n = $2 }
     /^$/ { if ((p " " v) in want) { s += n; delete want[p " " v] } n = 0 }
     END { printf "%d", s / 1024 }'
+}
+
+# ── Channel: stable or dev, for Keenetic Extras packages only ────────────────
+# opkg.conf is the only place where it is kept: the installer changes it too.
+
+# stdout: stable|dev, or nothing if the repository is not ours
+get_channel() {
+  sed -nE "s#^src/gz kee $KEE_FEED/(stable|dev)/?[[:space:]]*\$#\1#p" "$OPKG_CONF" 2>/dev/null | head -n 1
+}
+
+# stdin: opkg.conf; stdout: the same with our repositories on another channel
+# Args: $1 - stable|dev
+conf_with_channel() {
+  sed -E "s#^(src/gz (kee $KEE_FEED|aggr6 $AGGR6_FEED)/)(stable|dev)(/.*|[[:space:]]*)\$#\1$1\4#"
+}
+
+# Nothing is installed here: only the source of the next updates changes
+# Args: $1 - stable|dev
+switch_channel() {
+  local url
+  conf_with_channel "$1" < "$OPKG_CONF" > "$STATE/opkg.conf.tmp"
+  url="$(feed_url kee "$STATE/opkg.conf.tmp")"
+  if ! curl -fsSL --connect-timeout 10 --max-time 20 -o /dev/null "$url/Packages.gz" 2>> "$LOG_FILE"; then
+    rm -f "$STATE/opkg.conf.tmp"
+    say "Channel is not changed: $url does not answer" >&2
+    return 1
+  fi
+  # cat keeps the owner and mode
+  cat "$STATE/opkg.conf.tmp" > "$OPKG_CONF"
+  rm -f "$STATE/opkg.conf.tmp"
+  # The lists on disk belong to the old channel: do not offer its versions
+  rm -f "$OPKG_LISTS/kee" "$OPKG_LISTS/aggr6"
+  say "Update channel: $1"
+  refresh_list
+}
+
+# Args: $1 - name of the repository, $2 - opkg.conf
+feed_url() { awk -v n="$1" '$1 == "src/gz" && $2 == n { sub(/\/$/, "", $3); print $3; exit }' "$2"; }
+
+# Packages of our repositories: name <tab> version <tab> url <tab> depends.
+# "@kee" and "@aggr6" mean that the list of this repository is readable.
+feed_packages() {
+  local name
+  for name in kee aggr6; do
+    if [ ! -s "$OPKG_LISTS/$name" ]; then continue; fi
+    { gunzip -c "$OPKG_LISTS/$name" 2>/dev/null || cat "$OPKG_LISTS/$name"; echo; } \
+      | awk -v OFS='\t' -v feed="$name" -v url="$(feed_url "$name" "$OPKG_CONF")" '
+        /^Package:/ { p = $2 } /^Version:/ { v = $2 } /^Filename:/ { f = $2; sub(/^\.\//, "", f) }
+        /^Depends:/ { d = substr($0, 10) }
+        /^$/ { if (p != "") { if (!n++) print "@" feed; print p, v, url "/" f, d } p = v = f = d = "" }'
+  done
+}
+
+# Installed packages that are newer than in the channel or are not in it.
+# stdin: feed_packages; stdout: kee <tab> name <tab> installed <tab> in the
+# channel or "-" <tab> back|keep. "keep" = cannot return to the older version:
+# there is none, the package is pinned, or dependencies do not allow it.
+find_ahead() {
+  awk -F '\t' -v OFS='\t' -v list="$KEE_PKGS" '
+    function cmp(a, b,   x, y, i, n, m) {
+      n = split(a, x, /[.-]/); m = split(b, y, /[.-]/)
+      for (i = 1; i <= n || i <= m; i++) if (x[i] + 0 != y[i] + 0) return (x[i] + 0 > y[i] + 0 ? 1 : -1)
+      return 0
+    }
+    function ver(p) { return act[p] == "back" ? new[p] : have[p] }
+    # Dependencies "a, b (>= 1.2)": 1 = the whole list is satisfied. With
+    # "fix", our older versions that are not enough are kept instead.
+    function check(deps, fix,   d, w, i, n, ok) {
+      ok = 1; n = split(deps, d, /, */)
+      for (i = 1; i <= n; i++) {
+        split(d[i], w, /[ ()]+/)
+        if (w[1] == "" || d[i] ~ /\|/) continue
+        if (!(w[1] in have)) { if (!(w[1] in given)) ok = 0; continue }
+        if (w[2] != ">=" || !(w[1] in ours) || cmp(ver(w[1]), w[3]) >= 0) continue
+        ok = 0
+        if (fix && act[w[1]] == "back") { act[w[1]] = "keep"; changed = 1 }
+      }
+      return ok
+    }
+    function flush(   d, i, n) {
+      if (ok) {
+        have[p] = v; need[p] = dep; if (hold) pin[p] = 1
+        n = split(prov, d, /, */); for (i = 1; i <= n; i++) { sub(/[ =(].*/, "", d[i]); given[d[i]] = 1 }
+      }
+      p = v = dep = prov = ""; ok = hold = 0
+    }
+    NR == FNR {
+      if ($0 == "") flush()
+      else if (/^Package: /) p = substr($0, 10)
+      else if (/^Version: /) v = substr($0, 10)
+      else if (/^Depends: /) dep = substr($0, 10)
+      else if (/^Provides: /) prov = substr($0, 11)
+      else if (/^Status: /) { ok = / installed$/; hold = /[ ,]hold[ ,]/ }
+      next
+    }
+    /^@/ { known[$1] = 1; next }
+    { new[$1] = $2; want[$1] = $4 }
+    END {
+      flush(); n = split(list, name, " ")
+      for (i = 1; i <= n; i++) {
+        p = name[i]; ours[p] = 1
+        if (!(p in have)) continue
+        if (!(p in new)) { if (("@" (p == "aggregate6" ? "aggr6" : "kee")) in known) act[p] = "keep" }
+        else if (cmp(have[p], new[p]) > 0) act[p] = (p in pin) ? "keep" : "back"
+      }
+      do {
+        changed = 0
+        for (i = 1; i <= n; i++) {
+          p = name[i]
+          if (act[p] == "back") { if (!check(want[p], 0)) { act[p] = "keep"; changed = 1 } }
+          else if (p in have) check(need[p], 1)
+        }
+      } while (changed)
+      for (i = 1; i <= n; i++) {
+        p = name[i]
+        if (act[p] != "") print "kee", p, have[p], (p in new ? new[p] : "-"), act[p]
+      }
+    }' "$OPKG_DB" -
+}
+
+write_ahead() {
+  if [ "$(get_channel)" = "stable" ]; then feed_packages | find_ahead; fi | put ahead
 }
 
 # ── Health ───────────────────────────────────────────────────────────────────
@@ -475,7 +602,8 @@ refresh_list() {
   if ! list="$(opkg_run list-upgradable 2>> "$LOG_FILE")"; then say "Could not read the list of updates"; return 0; fi
   printf '%s\n' "$list" | parse_upgradable | awk -F '\t' '
     NR == FNR { if ($0 ~ /^Package: /) p = substr($0, 10); if ($0 ~ /^Status: .*[ ,]hold[ ,]/) pin[p] = 1; next }
-    !($2 in pin)' /opt/lib/opkg/status - | put upgradable
+    !($2 in pin)' "$OPKG_DB" - | put upgradable
+  write_ahead
 }
 
 # Forget what is over: failed versions that are not offered any more and the
@@ -532,23 +660,29 @@ do_check() {
 # Stop before anything was changed on the router
 give_up() {
   rm -rf "$TXN"
-  set_result not_started "Update not started: $1"
+  if [ "$TARGET" = "downgrade" ]; then set_result not_started "Versions are not changed: $1"
+  else set_result not_started "Update not started: $1"; fi
   return 1
 }
 
+# Download a package and make sure that it is the right one
+# Args: $1 - URL, $2 - file, $3 - "name version"
+fetch_ipk() {
+  if ! curl -fsSL --connect-timeout 15 --max-time 600 --retry 2 -o "$2" "$1" 2>> "$LOG_FILE" \
+     || [ "$(ipk_id "$2")" != "$3" ]; then
+    say "Not available: $1"
+    return 1
+  fi
+}
+
 download_old() {
-  local name old new url file
+  local name old new url
   mkdir -p "$TXN/old"
   while IFS="$TAB" read -r name old new url; do
     if [ "$old" = "-" ]; then continue; fi
     url="$(old_ipk_url "$name" "$old" "$new" "$url")"
-    file="$TXN/old/${name}_$old.ipk"
     say "Saving the current version: $name $old"
-    if ! curl -fsSL --connect-timeout 15 --max-time 600 --retry 2 -o "$file" "$url" 2>> "$LOG_FILE" \
-       || [ "$(ipk_id "$file")" != "$name $old" ]; then
-      say "Not available: $url"
-      return 1
-    fi
+    fetch_ipk "$url" "$TXN/old/${name}_$old.ipk" "$name $old" || return 1
   done < "$TXN/plan"
 }
 
@@ -595,18 +729,23 @@ disarm() {
   sync
 }
 
-# Args: $1 - group (kee|entware|core), $2 - "auto" for the scheduled run,
-#       $3 - only these packages of the group (space-separated)
-do_update() {
-  local group="$1" mode="${2:-}" only="${3:-}" list="" name old new url need free grp count
+# Args: $1 - what will be changed
+start_txn() {
   if [ -f "$TXN/armed" ]; then
     say "An unfinished update is found, restoring first"
     do_rollback "the previous update was interrupted" || return 1
   fi
-  TARGET="${only:-$group}"
+  TARGET="$1"
   rm -rf "$TXN"; mkdir -p "$TXN/new"; chmod 700 "$TXN"
   echo "$TARGET" > "$TXN/target"
   set_job prepare
+}
+
+# Args: $1 - group (kee|entware|core), $2 - "auto" for the scheduled run,
+#       $3 - only these packages of the group (space-separated)
+do_update() {
+  local group="$1" mode="${2:-}" only="${3:-}" list="" name old new grp message
+  start_txn "${only:-$group}" || return 1
   while IFS="$TAB" read -r grp name old new; do
     if [ "$grp" != "$group" ]; then continue; fi
     if [ -n "$only" ] && ! in_list "$name" "$only"; then continue; fi
@@ -643,6 +782,49 @@ do_update() {
     done
   fi
 
+  message="Updated: $list"
+  if [ -z "$only" ]; then message="$(group_title "$group"): packages updated: $(wc -l < "$TXN/plan" | tr -d ' ')"; fi
+  apply_plan "$mode" "$list" "$message"
+}
+
+# Return to the versions of the stable channel where it is possible
+do_downgrade() {
+  local count
+  start_txn downgrade || return 1
+  if [ "$(get_channel)" != "stable" ]; then give_up "the update channel is not stable"; return 1; fi
+  feed_packages | awk -F '\t' -v OFS='\t' '
+    NR == FNR { if ($5 == "back") old[$2] = $3; next }
+    $1 in old { print $1, old[$1], $2, $3 }' "$STATE/ahead" - > "$TXN/plan"
+  if [ ! -s "$TXN/plan" ]; then
+    rm -rf "$TXN"
+    say "No packages can return to stable versions"
+    return 0
+  fi
+  count="$(wc -l < "$TXN/plan" | tr -d ' ')"
+  say "Return to stable versions: $(cut -f1 "$TXN/plan" | tr '\n' ' ')"
+  other_results "$TARGET" "" | put results
+  apply_plan back "" "Packages returned to stable versions: $count"
+}
+
+# Args: $1 - mode, $2 - packages for "opkg upgrade"
+download_new() {
+  local name old new url
+  if [ "$1" = "back" ]; then
+    # opkg does not download versions older than the installed ones
+    while IFS="$TAB" read -r name old new url; do
+      fetch_ipk "$url" "$TXN/new/${url##*/}" "$name $new" || rm -f "$TXN/new/${url##*/}"
+    done < "$TXN/plan"
+  else
+    # shellcheck disable=SC2086  # word splitting is intended
+    logged opkg_run --cache "$TXN/new" --download-only upgrade $2 || true
+  fi
+}
+
+# Install $TXN/plan; restore the previous versions if anything stops working
+# Args: $1 - "auto" | "back" (older versions) | "", $2 - packages for
+#       "opkg upgrade", $3 - message for success
+apply_plan() {
+  local mode="$1" list="$2" name old new url need free
   # Old and new .ipk + unpacked files + configs
   need=$(($(plan_kb Size) * 2 + $(plan_kb Installed-Size) + $(du -sk /opt/etc | cut -f1) + 2048))
   free="$(free_kb)"
@@ -658,8 +840,7 @@ do_update() {
 
   set_job download
   download_old || { give_up "could not save the current versions for rollback"; return 1; }
-  # shellcheck disable=SC2086
-  logged opkg_run --cache "$TXN/new" --download-only upgrade $list || true
+  download_new "$mode" "$list"
   while IFS="$TAB" read -r name old new url; do
     if [ ! -s "$TXN/new/${url##*/}" ]; then give_up "could not download $name $new"; return 1; fi
   done < "$TXN/plan"
@@ -678,8 +859,11 @@ do_update() {
   say "Rollback timer is set"
 
   set_job install
-  # shellcheck disable=SC2086
-  logged opkg_run --cache "$TXN/new" upgrade $list || true
+  if [ "$mode" = "back" ]; then logged opkg_run install --force-downgrade "$TXN/new/"*.ipk || true
+  else
+    # shellcheck disable=SC2086
+    logged opkg_run --cache "$TXN/new" upgrade $list || true
+  fi
   while IFS="$TAB" read -r name old new url; do
     if [ "$(installed_pkg_version "$name")" != "$new" ]; then
       hold_versions
@@ -697,24 +881,20 @@ do_update() {
   fi
 
   disarm
-  count="$(wc -l < "$TXN/plan" | tr -d ' ')"
   # A version that works now is not held any more
   if [ -f "$STATE/held" ]; then
     awk -F '\t' 'NR == FNR { ok[$1 " " $3] = 1; next } !($0 in ok)' "$TXN/plan" "$STATE/held" | put held
   fi
-  printf '%s\t%s\n' "$(date +%s)" "$count" | put last_update
+  printf '%s\t%s\n' "$(date +%s)" "$(wc -l < "$TXN/plan" | tr -d ' ')" | put last_update
   rm -rf "$TXN"
   refresh_list
   write_health
-  if [ -n "$only" ]; then set_result "done" "Updated: $list"
-  else set_result "done" "$(group_title "$group"): packages updated: $count"; fi
+  set_result "done" "$3"
 }
 
 # A fresh list is not downloaded again: several updates may go in a row
-# Args: $1 - group, $2 - only these packages
-run_update() {
+fresh_list() {
   local age=-1
-  TARGET="${2:-$1}"
   if [ -s "$STATE/last_check" ] && [ ! -f "$STATE/check_error" ]; then
     age=$(($(date +%s) - $(cat "$STATE/last_check")))
   fi
@@ -722,10 +902,16 @@ run_update() {
     set_job prepare
     refresh_list
   elif ! do_check update; then
-    set_result not_started "Update not started: $(cat "$STATE/check_error")"
+    give_up "$(cat "$STATE/check_error")"
     return 1
   fi
-  do_update "$1" "" "${2:-}"
+}
+
+# Args: $1 - group or "downgrade", $2 - only these packages
+run_update() {
+  TARGET="${2:-$1}"
+  fresh_list || return 1
+  if [ "$1" = "downgrade" ]; then do_downgrade; else do_update "$1" "" "${2:-}"; fi
 }
 
 # ── Queue: updates started while another job is running ──────────────────────
@@ -756,6 +942,8 @@ run_queue() {
 }
 
 hold_versions() {
+  # An older version is never offered as an update: nothing to skip
+  if [ "$(cat "$TXN/target" 2>/dev/null)" = "downgrade" ]; then return 0; fi
   { cat "$STATE/held" 2>/dev/null || true; awk -F '\t' '{ print $1 " " $3 }' "$TXN/plan"; } | sort -u | put held
 }
 
@@ -904,6 +1092,10 @@ Usage: entware-care <command>
                                 kee      Keenetic Extras packages
                                 entware  Entware packages
                                 core     libc, busybox, opkg: rollback may fail
+  channel [stable|dev]        show or change the channel of Keenetic Extras
+                              packages; installed versions stay as they are
+  downgrade                   return packages that are newer than in stable to
+                              the stable versions
   configs                     review new default settings after updates
   configs list
   configs diff FILE           numbered changes of the new version
@@ -915,8 +1107,9 @@ Usage: entware-care <command>
                               for its turn is cancelled
   log                         show the log
 
-  --background                with check/update: return at once; updates started
-                              during another one wait for their turn
+  --background                with check/update/downgrade/channel: return
+                              at once; updates started during another one wait
+                              for their turn
 USAGE
 }
 
@@ -951,6 +1144,29 @@ follow() {
   exit "$rc"
 }
 
+# Args: $1 - stable|dev or nothing, $2 - not empty: check in the background
+do_channel() {
+  local now
+  now="$(get_channel)"
+  if [ -z "$now" ]; then
+    echo "The repository \"kee\" in $OPKG_CONF is not the standard one: change it there" >&2; exit 1
+  fi
+  case "$1" in
+    '') echo "$now"; return 0 ;;
+    stable|dev) ;;
+    *) usage >&2; exit 2 ;;
+  esac
+  if [ "$1" = "$now" ]; then echo "Update channel: $now"; return 0; fi
+  require_lock; trim_log
+  switch_channel "$1" || exit 1
+  if [ -z "$2" ]; then do_check || exit 1; return 0; fi
+  # The lock goes to the check: our trap must not remove it
+  trap - EXIT
+  rm -rf "$LOCK"
+  set_job check
+  background check --quiet
+}
+
 main() {
   local cmd="${1:-status}" arg="${2:-}" bg="" group="kee" only=""
   mkdir -p "$STATE" "${LOG_FILE%/*}"
@@ -971,7 +1187,7 @@ main() {
         case "$arg" in
           --background|--quiet) ;;
           kee|entware|core) group="$arg" ;;
-          -*|*[!A-Za-z0-9.+_-]*) usage >&2; exit 2 ;;
+          downgrade|-*|*[!A-Za-z0-9.+_-]*) usage >&2; exit 2 ;;
           *)
             if [ -n "$only" ] && [ "$(pkg_group "$arg")" != "$group" ]; then
               echo "Update them separately: ${only% } and $arg belong to different groups" >&2; exit 2
@@ -985,6 +1201,12 @@ main() {
       if [ -n "$VERBOSE" ]; then follow update ${only:-$group}; fi
       require_lock; trim_log
       run_update "$group" "$only" ;;
+    downgrade)
+      if [ -n "$bg" ]; then queue_add downgrade; exit 0; fi
+      if [ -n "$VERBOSE" ]; then follow downgrade; fi
+      require_lock; trim_log
+      run_update downgrade ;;
+    channel) do_channel "$arg" "$bg" ;;
     queue)
       acquire_lock || exit 0  # the running job takes the queue when it is done
       VERBOSE=""; trim_log; run_queue ;;

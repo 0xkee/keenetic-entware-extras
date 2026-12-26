@@ -50,7 +50,8 @@ _enabled=1
 if [ -f "$STATE/auto" ]; then _enabled=0; fi
 # Packages changed by hand since the last check: drop what is not old any more
 _opkg_db="/opt/lib/opkg/status"
-if [ -s "$STATE/upgradable" ] && [ ! -e "$STATE/lock" ] && [ "$_opkg_db" -nt "$STATE/upgradable" ]; then
+for _f in upgradable ahead; do
+  if [ ! -s "$STATE/$_f" ] || [ -e "$STATE/lock" ] || ! [ "$_opkg_db" -nt "$STATE/$_f" ]; then continue; fi
   if awk -F '\t' '
     NR == FNR {
       if ($0 ~ /^Package: /) p = substr($0, 10)
@@ -58,10 +59,15 @@ if [ -s "$STATE/upgradable" ] && [ ! -e "$STATE/lock" ] && [ "$_opkg_db" -nt "$S
       if ($0 ~ /^Status: .*not-installed/) delete ver[p]
       next
     }
-    ver[$2] == $3' "$_opkg_db" "$STATE/upgradable" > "$STATE/upgradable.$$"; then
-    mv "$STATE/upgradable.$$" "$STATE/upgradable"
-  else rm -f "$STATE/upgradable.$$"; fi
-fi
+    ver[$2] == $3' "$_opkg_db" "$STATE/$_f" > "$STATE/$_f.$$"; then
+    mv "$STATE/$_f.$$" "$STATE/$_f"
+  else rm -f "$STATE/$_f.$$"; fi
+done
+# Channel of our packages; empty: the repository is not ours
+_channel="$(sed -nE 's#^src/gz kee https://0xkee\.github\.io/keenetic-entware-extras/(stable|dev)/?[[:space:]]*$#\1#p' /opt/etc/opkg.conf 2>/dev/null | head -n 1)"
+# Installed versions that are newer than in stable
+_ahead=""
+if [ "$_channel" = "stable" ]; then _ahead="$(cat "$STATE/ahead" 2>/dev/null || true)"; fi
 _updates=0
 if [ -f "$STATE/upgradable" ]; then _updates="$(wc -l < "$STATE/upgradable" | tr -d ' ')"; fi
 
@@ -171,6 +177,12 @@ if [ "${1:-}" = "--json" ]; then
   status_detail "automatic_updates" "$_auto_text"
   status_detail "version" "${_st_version:-unknown}"
   status_extra "badge" "{$(json_kv state "$_badge"),$(json_kv text "$_text")}"
+  status_extra "channel" "\"$_channel\""
+  status_extra "ahead" "[$(printf '%s\n' "$_ahead" | awk -F '\t' "$_esc"'
+    NF > 4 {
+      printf "%s{\"name\":\"%s\",\"installed\":\"%s\",\"stable\":\"%s\",\"action\":\"%s\"}", sep, esc($2), esc($3), ($4 == "-" ? "" : esc($4)), $5
+      sep = ","
+    }')]"
   status_extra "auto_next" "\"$_next\""
   status_extra "job" "{$(json_kv state "$_job"),$(json_kv step "$_step"),$(json_kv target "${_target#-}"),$(json_kv message "$_msg")}"
   status_extra "queue" "[$(printf '%s\n' "$_queue" | awk 'NF { printf "%s\"%s\"", sep, $0; sep = "," }')]"
@@ -228,12 +240,25 @@ fi
 status_line "Last check" "$_last_check"
 status_line "Last update" "$_last_update"
 status_line "Automatic" "$_auto_text"
+status_line "Channel" "${_channel:-not standard, see /opt/etc/opkg.conf}"
 if [ "$_updates" -gt 0 ]; then
   status_blank
   status_section "Available"
   while IFS="$TAB" read -r _g _p _from _to; do
     status_line "$_g" "$_p $_from → $_to"
   done < "$STATE/upgradable"
+fi
+if [ -n "$_ahead" ]; then
+  status_blank
+  status_section "Newer than stable"
+  while IFS="$TAB" read -r _g _p _from _to _act; do
+    if [ "$_to" = "-" ]; then _to="not in stable"; else _to="stable: $_to"; fi
+    if [ "$_act" = "back" ]; then _to="$_to, can return"; fi
+    status_line "$_g" "$_p $_from ($_to)"
+  done <<AHEAD
+$_ahead
+AHEAD
+  if printf '%s\n' "$_ahead" | grep -q "${TAB}back$"; then status_line_cont "To return: entware-care downgrade"; fi
 fi
 status_blank
 status_section "Health"

@@ -880,6 +880,7 @@ body {
 .ew-care-note { color: var(--text-gray, #949b9f); font-size: 13px; line-height: 20px; }
 .ew-care-group { border-top: 1px solid var(--stroke, #4d545f); padding-top: 16px; }
 .ew-care-group__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ew-care-ahead { margin-top: 12px; }
 .ew-care-group__title { font-size: 15px; font-weight: 500; line-height: 22px; }
 .ew-care-list, .ew-care-health, .ew-care-steps { list-style: none; margin: 0; padding: 0; }
 .ew-care-list { margin-top: 12px; }

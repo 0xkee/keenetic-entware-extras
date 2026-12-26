@@ -291,9 +291,10 @@ end
 -- entware-care: actions with a JSON body. POST only, even to look at settings:
 -- they may hold passwords, and GET requests are not authenticated.
 --   update, dismiss  {"target":"entware"} or {"target":"geo-split aggregate6"}
+--   downgrade        no body: return to the versions of the stable channel
 --   configs          {"action":"diff|keep|merge","file":"/opt/...","changes":"1,3","sum":"..."}
 local care_action = uri:match("^/api/entware%-care/(%l+)$")
-if care_action == "update" or care_action == "dismiss" or care_action == "configs" then
+if care_action == "update" or care_action == "dismiss" or care_action == "downgrade" or care_action == "configs" then
     if ngx.req.get_method() ~= "POST" then
         ngx.status = 405
         ngx.header["Allow"] = "POST"
@@ -311,6 +312,8 @@ if care_action == "update" or care_action == "dismiss" or care_action == "config
         if file and (action == "diff" or action == "keep" or action == "merge") then
             args = action .. ' "' .. file .. '" "' .. changes .. '" "' .. sum .. '"'
         end
+    elseif care_action == "downgrade" then
+        args = "--background"
     else
         local target = body:match('"target"%s*:%s*"(%w[%w%.%+_ %-]*)"')
         if target and not target:find(" %-") then

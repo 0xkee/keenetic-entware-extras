@@ -14,7 +14,10 @@ function hourOptions() {
     return list;
 }
 
-/** Config field definitions per service (schema for form rendering). */
+/**
+ * Config field definitions per service (schema for form rendering).
+ * always: send the value even if it is the default one.
+ */
 var CONFIG_SCHEMAS = {
     'geo-split': [
         { key: 'GEO_ZONE', label: 'GeoIP Zone', type: 'zone_selector',
@@ -105,6 +108,10 @@ var CONFIG_SCHEMAS = {
           desc: 'zram compression algorithm. lzo: lowest CPU cost (recommended for MIPS). zstd/deflate compress better but use more CPU.' }
     ],
     'entware-care': [
+        { key: 'UPDATE_CHANNEL', label: 'Update Channel', type: 'select', always: true,
+          options: [{ value: 'stable', label: 'Stable (recommended)' }, { value: 'dev', label: 'Dev (latest builds)' }],
+          hint: 'For Keenetic Extras packages only',
+          desc: 'Dev gets new versions first, Stable gets them after testing. When you change from Dev to Stable, the installed versions stay until Stable catches up. To return to the stable versions at once, use the button on the card.' },
         { key: 'UPDATE_HOUR', label: 'Update Time', type: 'select',
           options: hourOptions(),
           hint: 'Router local time',

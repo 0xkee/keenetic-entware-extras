@@ -1,5 +1,5 @@
 Package: webui
-Version: 0.44.0
+Version: 0.45.0
 Architecture: all
 Maintainer: 0xkee
 Depends: keenetic-entware-extras (>= 0.21.1), nginx, nginx-mod-lua, logrotate, curl

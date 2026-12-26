@@ -54,7 +54,8 @@ local config_registry = {
         defaults = base .. "/entware-care/config/defaults.conf",
         config   = base .. "/entware-care/config/config.conf",
         restart  = base .. "/entware-care/scripts/entware-care.sh schedule 2>&1",
-        keys     = { "UPDATE_HOUR", "AUTO_EVERY_DAYS", "AUTO_GROUPS" }
+        keys     = { "UPDATE_HOUR", "AUTO_EVERY_DAYS", "AUTO_GROUPS" },
+        channel  = base .. "/entware-care/scripts/entware-care.sh channel "
     }
 }
 
@@ -84,6 +85,17 @@ local function parse_shell_config(path, keys)
     return result
 end
 
+--- Update channel of our packages. Lives in opkg.conf, not in config.conf:
+-- the installer changes it too.
+-- @return string — "stable", "dev" or "" (the repository is not ours)
+local function read_channel()
+    for line in (read_file("/opt/etc/opkg.conf") or ""):gmatch("[^\n]+") do
+        local channel = line:match("^src/gz kee https://0xkee%.github%.io/keenetic%-entware%-extras/(%l+)/?%s*$")
+        if channel == "stable" or channel == "dev" then return channel end
+    end
+    return ""
+end
+
 --- Read merged config (defaults + overrides) for a service.
 -- Returns both current (merged) values and raw defaults for reset/diff logic.
 -- @param svc_id string
@@ -108,6 +120,10 @@ function M.read(svc_id)
     for _, key in ipairs(reg.keys) do
         cfg_items[#cfg_items + 1] = '"' .. key .. '":"' .. json_escape(config[key]) .. '"'
         def_items[#def_items + 1] = '"' .. key .. '":"' .. json_escape(defaults[key] or "") .. '"'
+    end
+    if reg.channel then
+        cfg_items[#cfg_items + 1] = '"UPDATE_CHANNEL":"' .. read_channel() .. '"'
+        def_items[#def_items + 1] = '"UPDATE_CHANNEL":"stable"'
     end
 
     return '{"ok":true,"config":{' .. table.concat(cfg_items, ",") .. '},"defaults":{' .. table.concat(def_items, ",") .. '}}'
@@ -183,6 +199,18 @@ function M.write(svc_id, body)
         local n = tonumber(values.NGINX_WORKERS)
         if not n or n < 1 or n > 16 or n ~= math.floor(n) or not values.NGINX_WORKERS:match("^%d+$") then
             return '{"ok":false,"error":"invalid NGINX_WORKERS (empty, auto or 1-16)"}'
+        end
+    end
+
+    -- Channel first: if it cannot be changed, nothing is saved
+    local channel = reg.channel and body:match('"UPDATE_CHANNEL"%s*:%s*"([^"]*)"') or ""
+    if channel ~= "" and channel ~= read_channel() then
+        if channel ~= "stable" and channel ~= "dev" then
+            return '{"ok":false,"error":"invalid UPDATE_CHANNEL"}'
+        end
+        local output, ok = run_cmd(reg.channel .. channel .. " --background 2>&1")
+        if not ok then
+            return '{"ok":false,"error":"' .. json_escape((output:gsub("%s+$", ""))) .. '"}'
         end
     end
 

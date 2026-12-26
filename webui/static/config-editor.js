@@ -205,7 +205,7 @@ function saveConfig(svcId) {
             val = input ? input.value : '';
         }
         // Only include if different from default
-        if (String(val) !== String(defaults[field.key] || '')) {
+        if (field.always || String(val) !== String(defaults[field.key] || '')) {
             config[field.key] = val;
         }
     }

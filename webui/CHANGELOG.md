@@ -7,6 +7,12 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-26
+
+### Added
+- Entware Care settings: update channel, Stable or Dev (needs `entware-care` 0.2.0)
+- Entware Care card: the channel, packages that are newer than in Stable, and a **Return to stable** button
+
 ## [0.44.0] - 2026-12-26
 
 ### Added

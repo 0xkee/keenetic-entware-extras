@@ -5,6 +5,7 @@
 
 var CARE_ID = 'entware-care';
 var CARE_API = '/api/entware-care/';
+var CARE_BACK = 'downgrade';    // target of the return to stable versions
 var CARE_FAST_POLL = 2000;      // while a job is running
 var CARE_RECONNECT_MAX = 180000; // longer silence during a job = real failure
 
@@ -134,10 +135,11 @@ function careUpdate(place) {
         ? EW.updatesFor(_care.data, id).map(function(p) { return p.name; }).join(' ') : id;
     _care.confirm = null;
     if (!target) return;
+    if (target === CARE_BACK) place = 'group:kee';   // its messages are shown there
     if (_care.notice && _care.notice.place === place) careNotice();
     _care.sent[target] = true;
     renderCare();
-    carePost('update', { target: target }).then(function() { _care.sent[target] = false; carePoller.start(); }).catch(function(err) {
+    (target === CARE_BACK ? carePost(CARE_BACK) : carePost('update', { target: target })).then(function() { _care.sent[target] = false; carePoller.start(); }).catch(function(err) {
         delete _care.sent[target];
         careNotice(place, 'error', 'Could not start', err.message);
     });
@@ -216,6 +218,7 @@ function _careJobBanner(job) {
     }
     if (!job.target && job.step === 'check') return _careBanner('busy', 'Checking for updates\u2026', '', { spin: true });
     if (job.step === 'rollback') return _careBanner('caution', 'Restoring previous versions\u2026', job.message, { spin: true });
+    if (job.target === CARE_BACK) return _careBanner('busy', 'Returning to stable versions\u2026', '', { extra: _careProgress(job) });
     var packages = _careIsGroup(job.target) ? '' : ' ' + job.target.split(' ').join(', ');
     return _careBanner('busy', 'Updating' + packages + '\u2026', '', { extra: _careProgress(job) });
 }
@@ -224,14 +227,14 @@ function _careJobBanner(job) {
 function _careResultBanner(res) {
     var names = !res.target || _careIsGroup(res.target) ? '' : ': ' + res.target.split(' ').join(', ');
     var opts = res.closable ? { close: 'dismiss:' + res.target } : {};
-    if (res.state === 'rolled_back') return _careBanner('caution', 'Update failed' + names, res.message, opts);
-    if (res.state === 'not_started') return _careBanner('caution', 'Not updated' + names, res.message, opts);
+    if (res.state === 'rolled_back') return _careBanner('caution', (res.target === CARE_BACK ? 'Return to stable failed' : 'Update failed') + names, res.message, opts);
+    if (res.state === 'not_started') return _careBanner('caution', (res.target === CARE_BACK ? 'Not returned to stable' : 'Not updated') + names, res.message, opts);
     if (res.state === 'failed') return _careBanner('error', 'Needs your attention' + names, res.message, opts);
     return '';
 }
 
 function _careIsGroup(target) {
-    return target === 'kee' || target === 'entware' || target === 'core';
+    return target === 'kee' || target === 'entware' || target === 'core' || target === CARE_BACK;
 }
 
 /**
@@ -243,7 +246,7 @@ function _careIsHere(place, target) {
     if (!target) return false;
     var id = place.substring(place.indexOf(':') + 1), first = target.split(' ')[0];
     if (place.indexOf('group:') === 0) {
-        return target === id || (!_careIsGroup(target) && (_care.groupOf[first] || 'kee') === id);
+        return target === id || (target === CARE_BACK && id === 'kee') || (!_careIsGroup(target) && (_care.groupOf[first] || 'kee') === id);
     }
     return _careIsGroup(target) ? target === 'kee' && EW.updatesFor(_care.data, id).length > 0
         : EW.packageOwner(first) === id;
@@ -258,7 +261,7 @@ function _carePlace(place) {
     var data = _care.data, html = '', own = false;
     var isCard = place.indexOf('card:') === 0, id = place.substring(place.indexOf(':') + 1);
     var here = function(t) { return _careIsHere(place, t); };
-    var mine = function(t) { if (isCard || t === id) own = true; };
+    var mine = function(t) { if (isCard || t === id || t === CARE_BACK) own = true; };
 
     if (careJobRunning() && here(data.job.target)) {
         html += _careJobBanner(data.job);
@@ -316,11 +319,39 @@ function renderServiceNotes() {
     });
 }
 
+/** Installed versions that are newer than in the stable channel. */
+function _careAhead(busy) {
+    var list = _care.data.ahead || [], place = 'group:' + CARE_BACK;
+    if (!list.length) return '';
+    var back = list.filter(function(p) { return p.action === 'back'; });
+    var asking = _care.confirm === place && back.length && !busy;
+    var html = '<div class="ew-care-group__head ew-care-ahead"><div class="ew-care-note">Newer than in Stable: ' + list.length +
+        '. These versions stay until Stable catches up.</div>' +
+        (back.length && !asking && !busy ? _careBtn('ask:' + place, _careCount('Return to stable', back)) : '') + '</div>';
+    if (asking) {
+        html += '<div class="ew-care-confirm"><div>Older versions will be installed and services restarted. Internet and DNS may drop for a minute. ' +
+            'Older versions may not know your newest settings. If something stops working, the current versions are restored automatically.' +
+            (back.some(function(p) { return p.name === 'webui'; }) ? ' WebUI will be older too, and this card may look different.' : '') + '</div>' +
+            '<div class="ew-care-actions">' + _careBtn('update:' + place, _careCount('Return now', back), { primary: true }) +
+            _careBtn('cancel', 'Cancel') + '</div></div>';
+    }
+    html += '<ul class="ew-care-list">';
+    list.forEach(function(p) {
+        html += '<li><span class="ew-care-list__name">' + EW.escapeHtml(p.name) + '</span>' +
+            '<span class="ew-care-list__ver">' + EW.escapeHtml(p.installed) + (p.stable ? ', stable: ' + EW.escapeHtml(p.stable) : '') + '</span>' +
+            (p.action === 'back' ? '' : '<span class="ew-care-note">' +
+                (p.stable ? 'Cannot return: pinned or needed by other packages' : 'Not in Stable yet') + '</span>') + '</li>';
+    });
+    return html + '</ul>';
+}
+
 function _careGroup(group) {
     var pkgs = group.packages || [], place = 'group:' + group.id, now = _carePlace(place);
     var asking = _care.confirm === place && !now.own;
     var html = '<section class="ew-care-group"><div class="ew-care-group__head"><div>' +
         '<div class="ew-care-group__title">' + EW.escapeHtml(group.title) + '</div>' +
+        (group.id === 'kee' && _care.data.channel
+            ? '<div class="ew-care-note">Channel: ' + (_care.data.channel === 'dev' ? 'Dev' : 'Stable') + '</div>' : '') +
         (pkgs.length ? '' : '<div class="ew-care-note">Up to date</div>') + '</div>' +
         (pkgs.length && !asking && !now.own
             ? _careBtn('ask:' + place, _careCount('Update', pkgs), { primary: true }) : '') +
@@ -338,6 +369,7 @@ function _careGroup(group) {
         }
         html += '</ul>';
     }
+    if (group.id === 'kee') html += _careAhead(now.own);
     return html + '</section>';
 }
 

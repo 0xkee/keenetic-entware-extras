@@ -32,10 +32,10 @@ help:
 	@echo "  help                This message"
 	@echo ""
 	@echo "Packages: keenetic-entware-extras geo-split geo-split-data"
-	@echo "          smartdns-geo-conf smartdns-redirect webui net-check sys-tune"
+	@echo "          smartdns-geo-conf smartdns-redirect webui net-check sys-tune entware-care"
 
 # All packages in build/release order
-PACKAGES := keenetic-entware-extras geo-split geo-split-data smartdns-geo-conf smartdns-redirect webui net-check sys-tune
+PACKAGES := keenetic-entware-extras geo-split geo-split-data smartdns-geo-conf smartdns-redirect webui net-check sys-tune entware-care
 
 # Package → source directory mapping
 dir_keenetic-entware-extras := lib
@@ -46,6 +46,7 @@ dir_smartdns-redirect := smartdns-redirect
 dir_webui := webui
 dir_net-check := net-check
 dir_sys-tune := sys-tune
+dir_entware-care := entware-care
 
 # ---------------------------------------------------------------------------
 # Project status overview
@@ -170,6 +171,7 @@ endif
 		webui) tag_prefix="webui-v" ;; \
 		net-check) tag_prefix="net-check-v" ;; \
 		sys-tune) tag_prefix="sys-tune-v" ;; \
+		entware-care) tag_prefix="entware-care-v" ;; \
 	esac; \
 	tag="$${tag_prefix}$${ver}"; \
 	if git tag -l "$$tag" | grep -q .; then \

@@ -19,6 +19,7 @@ on:
       - 'smartdns-redirect-v*'
       - 'webui-v*'
       - 'sys-tune-v*'
+      - 'entware-care-v*'
 
 jobs:
   build-and-release:
@@ -51,6 +52,7 @@ jobs:
             smartdns-redirect-v*) PKG="smartdns-redirect";       VER="${TAG#smartdns-redirect-v}" ;;
             webui-v*)             PKG="webui";                   VER="${TAG#webui-v}" ;;
             sys-tune-v*)          PKG="sys-tune";                VER="${TAG#sys-tune-v}" ;;
+            entware-care-v*)      PKG="entware-care";            VER="${TAG#entware-care-v}" ;;
             *) echo "ERROR: Unknown tag format: $TAG"; exit 1 ;;
           esac
 

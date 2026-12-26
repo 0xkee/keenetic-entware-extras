@@ -63,7 +63,8 @@ smartdns-geo-conf|SmartDNS config for DNS geo-splitting
 smartdns-redirect|DNS DNAT to local resolver
 net-check|network diagnostics toolkit
 webui|web dashboard (port 8080)
-sys-tune|system improvements (zram swap on low-RAM routers)"
+sys-tune|system improvements (zram swap on low-RAM routers)
+entware-care|package updates with automatic rollback"
 
 PKG_COUNT=$(printf '%s\n' "$CATALOG" | wc -l)
 ALL_PKGS=$(printf '%s\n' "$CATALOG" | cut -d'|' -f1 | tr '\n' ' ')
@@ -665,7 +666,7 @@ run_selection() {
 # ── Package removal ──────────────────────────────────────────────
 # Removal order: reverse of catalog (webui first, base last)
 # geo-split-data and aggregate6 are added explicitly: they are not in the menu
-UNINSTALL_ORDER="sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6 keenetic-entware-extras"
+UNINSTALL_ORDER="entware-care sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6 keenetic-entware-extras"
 
 is_installed() {
     opkg status "$1" 2>/dev/null | grep -q "^Status:.* installed"

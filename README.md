@@ -90,6 +90,18 @@ A home for system-level tweaks, with status and settings in the web dashboard. I
 
 → [Details](sys-tune/README.md) · [User Manual (RU)](sys-tune/docs/user-manual.ru.md)
 
+### 🩺 entware-care
+
+**Keeps Entware up to date without breaking it.**
+
+- Daily check for updates, a red counter in the web dashboard
+- Manual or automatic updates (automatic is off by default), you choose what is installed automatically
+- If anything that worked stops working, the previous versions and settings come back by themselves
+- Health checks: free space, services, DNS
+- New default settings after updates: compare with yours and take only the changes you want
+
+→ [Details](entware-care/README.md) · [User Manual (RU)](entware-care/docs/user-manual.ru.md)
+
 ## Installation
 
 ### Prerequisites
@@ -133,7 +145,7 @@ EOF
 opkg update
 
 # Install (dependencies are resolved automatically)
-opkg install geo-split smartdns-geo-conf smartdns-redirect net-check webui sys-tune
+opkg install geo-split smartdns-geo-conf smartdns-redirect net-check webui sys-tune entware-care
 ```
 
 See [repository docs](releases/README.md) for channels (stable/dev), switching, and updating.
@@ -168,6 +180,8 @@ Several menu options can be combined, e.g. `s p 7`: system packages, then ours, 
 
 After a system upgrade the installer restarts webui and SmartDNS if they were affected, and keeps the stock Entware nginx disabled. The `--upgrade-system` flag does not ask for confirmation.
 
+With [entware-care](#-entware-care) installed, all of this is done from the web dashboard or with `entware-care update`, and a bad update is rolled back.
+
 Or upgrade everything manually via opkg:
 
 ```sh
@@ -185,7 +199,7 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 Or manually:
 
 ```sh
-opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6
+opkg remove entware-care sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6
 opkg remove keenetic-entware-extras
 sed -i '/kee/d' /opt/etc/opkg.conf
 ```

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build .ipk packages for keenetic-entware-extras.
-# Usage: ./scripts/build-ipk.sh [keenetic-entware-extras|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|sys-tune|all]
+# Usage: ./scripts/build-ipk.sh [keenetic-entware-extras|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|sys-tune|entware-care|all]
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,6 +33,9 @@ WEBUI_DATA=(config init.d lua patches static scripts docs/user-manual.ru.md READ
 
 # sys-tune → /opt/keenetic-entware-extras/sys-tune/
 SYS_TUNE_DATA=(config init.d scripts docs/user-manual.ru.md README.md CHANGELOG.md)
+
+# entware-care → /opt/keenetic-entware-extras/entware-care/
+ENTWARE_CARE_DATA=(config init.d scripts docs/user-manual.ru.md README.md CHANGELOG.md)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -321,6 +324,32 @@ build_sys_tune() {
 }
 
 # ---------------------------------------------------------------------------
+# Build: entware-care
+# ---------------------------------------------------------------------------
+build_entware_care() {
+    local pkg="entware-care"
+    local version
+    version="$(pkg_version "$pkg")"
+    local build_dir
+    build_dir="$(mktemp -d)"
+    trap 'rm -rf "$build_dir"' RETURN
+
+    local data_dir="$build_dir/data"
+    local pkg_dir="$data_dir/opt/keenetic-entware-extras/entware-care"
+    mkdir -p "$pkg_dir"
+    copy_list "$PROJECT_ROOT/entware-care" "$pkg_dir" "${ENTWARE_CARE_DATA[@]}"
+    cp "$PROJECT_ROOT/LICENSE" "$pkg_dir/LICENSE"
+    (cd "$data_dir" && tar czf "$build_dir/data.tar.gz" --owner=0 --group=0 .)
+
+    local ctrl_dir="$build_dir/control"
+    mkdir -p "$ctrl_dir"
+    cp "$PROJECT_ROOT/packaging/$pkg/"* "$ctrl_dir/"
+    (cd "$ctrl_dir" && tar czf "$build_dir/control.tar.gz" --owner=0 --group=0 .)
+
+    assemble_ipk "$build_dir" "$pkg" "$version"
+}
+
+# ---------------------------------------------------------------------------
 mkdir -p "$DIST_DIR"
 
 case "${1:-all}" in
@@ -332,6 +361,7 @@ case "${1:-all}" in
     net-check) build_net_check ;;
     webui) build_webui ;;
     sys-tune) build_sys_tune ;;
-    all) build_keenetic_entware_extras; build_geo_split_data; build_geo_split; build_smartdns_geo_conf; build_smartdns_redirect; build_net_check; build_webui; build_sys_tune ;;
-    *) echo "Usage: $0 [keenetic-entware-extras|geo-split-data|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|sys-tune|all]"; exit 1 ;;
+    entware-care) build_entware_care ;;
+    all) build_keenetic_entware_extras; build_geo_split_data; build_geo_split; build_smartdns_geo_conf; build_smartdns_redirect; build_net_check; build_webui; build_sys_tune; build_entware_care ;;
+    *) echo "Usage: $0 [keenetic-entware-extras|geo-split-data|geo-split|smartdns-geo-conf|smartdns-redirect|net-check|webui|sys-tune|entware-care|all]"; exit 1 ;;
 esac

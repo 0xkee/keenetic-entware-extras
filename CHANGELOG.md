@@ -7,7 +7,10 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-26
+
 ### Added
+- New package **`entware-care`** registered in `build-ipk.sh`, `deploy.sh`, `install.sh` catalog, `release.yml`, `Makefile`, `bug-report.sh`
 - `scripts/install.sh`: `--upgrade` flag — updates only the installed packages, without the menu (same as `P`). Can be combined with `--upgrade-system`
 
 ### Changed
@@ -17,6 +20,8 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 - `scripts/install.sh`: `A` also updates hidden dependencies (`geo-split-data`, `aggregate6`)
 
 ### Fixed
+- `lib/common.sh`: `json_escape_val` did not escape quotes and backslashes under BusyBox awk (on every router), so a value with a quote broke the whole JSON
+- `lib/common.sh`: status pages no longer call `opkg` to read package versions. `opkg` allows one copy at a time, so versions disappeared while something was being installed, and an open page could make an installation fail
 - `scripts/install.sh`: uninstall left `aggregate6` on the router
 - `scripts/install.sh`: uninstall reported "removed" even when `opkg remove` failed
 - `scripts/install.sh`: `U` in the menu removed everything without asking — it now lists the packages and asks for confirmation. The `--uninstall` flag still does not ask

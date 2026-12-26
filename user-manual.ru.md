@@ -21,7 +21,7 @@
 
 ### Зачем нужен
 
-Этот пакет **обязателен** для работы всех остальных модулей проекта (geo-split, smartdns-geo-conf, smartdns-redirect, net-check, webui, sys-tune). Устанавливается первым.
+Этот пакет **обязателен** для работы всех остальных модулей проекта (geo-split, smartdns-geo-conf, smartdns-redirect, net-check, webui, sys-tune, entware-care). Устанавливается первым.
 
 ---
 
@@ -195,6 +195,7 @@ opkg install smartdns-redirect
 opkg install net-check
 opkg install webui
 opkg install sys-tune   # системные твики, сейчас это zram-swap
+opkg install entware-care   # обновления пакетов с автоматическим откатом
 ```
 
 ### Зависимости между модулями
@@ -207,7 +208,8 @@ keenetic-entware-extras  ← обязательная база для всех
   ├── smartdns-redirect
   ├── net-check
   ├── webui
-  └── sys-tune
+  ├── sys-tune
+  └── entware-care
 ```
 
 ---
@@ -242,6 +244,8 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 
 Перед обновлением системных пакетов меню показывает их список с версиями и просит подтверждения; с флагом `--upgrade-system` обновление начинается сразу. Затем установщик перезапускает webui и SmartDNS, если обновились nginx или smartdns, и оставляет штатный nginx из Entware выключенным. Остальные службы перейдут на новые версии после перезапуска, поэтому потом лучше перезагрузить роутер.
 
+Если установлен [entware-care](entware-care/docs/user-manual.ru.md), обновлять можно из WebUI или командой `entware-care update`. Неудачное обновление он откатит сам.
+
 Или всё сразу вручную через opkg:
 
 ```sh
@@ -264,7 +268,7 @@ curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/maste
 
 ```sh
 # Удалить модули
-opkg remove sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6
+opkg remove entware-care sys-tune webui net-check smartdns-redirect smartdns-geo-conf geo-split geo-split-data aggregate6
 
 # Удалить базовый пакет (последним)
 opkg remove keenetic-entware-extras

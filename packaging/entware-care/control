@@ -1,0 +1,12 @@
+Package: entware-care
+Version: 0.1.0
+Architecture: all
+Maintainer: 0xkee
+Depends: keenetic-entware-extras (>= 0.24.0), cron, curl, ca-certificates
+Description: Looks after Entware: package updates with automatic rollback.
+ Checks for updates daily, installs them manually or on schedule.
+ Saves the current versions and settings first; if anything that worked
+ stops working, or the router restarts midway, they are restored.
+ Shows updates and health in the WebUI and in kee-status.
+Section: utils
+Priority: optional

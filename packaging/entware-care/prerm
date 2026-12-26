@@ -1,0 +1,11 @@
+#!/opt/bin/sh
+# prerm — runs before package files are removed.
+set -eu
+
+# Upgrade: keep the schedule, the state and a running update.
+[ "${1:-remove}" = "upgrade" ] && exit 0
+
+STATE="/opt/var/lib/entware-care"
+if [ -f /opt/etc/crontab ]; then sed -i '/entware-care/d' /opt/etc/crontab; fi
+rm -f /opt/bin/entware-care /opt/etc/init.d/S98entware-care
+rm -rf "$STATE"

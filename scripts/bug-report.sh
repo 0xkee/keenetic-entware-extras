@@ -131,7 +131,7 @@ section "Installed packages (related)"
 
 if command -v opkg >/dev/null 2>&1; then
     opkg list-installed 2>/dev/null \
-        | grep -E "geo-split|smartdns|webui|keenetic-entware|net-check|sys-tune|boot-diag|nginx|^cron |^aggregate6 |^bind-dig |^ca-certificates |^coreutils-touch |^curl |^ip-full |^iptables |^logrotate " \
+        | grep -E "geo-split|smartdns|webui|keenetic-entware|net-check|sys-tune|entware-care|boot-diag|nginx|^cron |^aggregate6 |^bind-dig |^ca-certificates |^coreutils-touch |^curl |^ip-full |^iptables |^logrotate " \
         || echo "  (none found)"
 else
     echo "opkg: not found"
@@ -901,7 +901,7 @@ fi
 
 if command -v logread >/dev/null 2>&1; then
     printf "\n--- logread (geo-split|smartdns|nginx-webui|net-check|boot-diag|watchdog, last 20) ---\n"
-    logread 2>/dev/null | grep -E "geo-split|smartdns|nginx-webui|net-check|sys-tune|boot-diag|watchdog" | tail -20 || echo "  (nothing)"
+    logread 2>/dev/null | grep -E "geo-split|smartdns|nginx-webui|net-check|sys-tune|entware-care|boot-diag|watchdog" | tail -20 || echo "  (nothing)"
 fi
 
 # ─── Footer ──────────────────────────────────────────────────────────────────

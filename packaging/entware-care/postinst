@@ -1,0 +1,20 @@
+#!/opt/bin/sh
+# postinst — runs after package files are unpacked (install and upgrade).
+set -eu
+
+INSTALL_DIR="/opt/keenetic-entware-extras/entware-care"
+CARE="$INSTALL_DIR/scripts/entware-care.sh"
+
+chmod +x "$CARE"
+ln -sf "$CARE" /opt/bin/entware-care
+ln -sf "$INSTALL_DIR/init.d/S98entware-care" /opt/etc/init.d/S98entware-care
+"$CARE" schedule
+
+# First install: fill the list of updates once opkg has finished
+if [ ! -f /opt/var/lib/entware-care/last_check ]; then
+    ( trap '' HUP; sleep 30; exec "$CARE" check ) > /dev/null 2>&1 < /dev/null &
+fi
+
+echo "entware-care installed. Automatic updates are off by default."
+echo "  Status:  entware-care status"
+echo "  Turn on: entware-care enable   (or the switch in the WebUI)"

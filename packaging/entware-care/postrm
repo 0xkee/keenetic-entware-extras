@@ -1,0 +1,9 @@
+#!/opt/bin/sh
+# postrm — runs after package files are removed.
+set -eu
+
+[ "${1:-remove}" = "upgrade" ] && exit 0
+for d in scripts init.d config docs; do
+    rmdir "/opt/keenetic-entware-extras/entware-care/$d" 2>/dev/null || true
+done
+rmdir /opt/keenetic-entware-extras/entware-care 2>/dev/null || true

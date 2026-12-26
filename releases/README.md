@@ -51,6 +51,7 @@ opkg update && opkg upgrade
 | `net-check` | Network connectivity diagnostics |
 | `webui` | Web dashboard (nginx + Lua) |
 | `sys-tune` | System tweaks, currently zram swap for low-RAM routers |
+| `entware-care` | Package updates with automatic rollback, health checks |
 
 All packages are `Architecture: all` — compatible with any Entware-supported Keenetic router (mipsel, mips, aarch64).
 
@@ -74,6 +75,9 @@ opkg install webui
 
 # System tweaks, currently zram swap
 opkg install sys-tune
+
+# Package updates with automatic rollback
+opkg install entware-care
 ```
 
 ## Update
@@ -86,6 +90,7 @@ opkg update && opkg upgrade
 
 ```sh
 # Remove individual packages
+opkg remove entware-care
 opkg remove sys-tune
 opkg remove webui
 opkg remove net-check

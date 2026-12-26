@@ -1,0 +1,21 @@
+#!/opt/bin/sh
+# S98entware-care — after a reboot in the middle of an update, restores the
+# previous versions. Otherwise only checks health again.
+set -eu
+
+TXN="/opt/var/lib/entware-care/txn"
+# The copy made before the update: the installed script may be half-replaced
+RUNNER="$TXN/run/entware-care/scripts/entware-care.sh"
+
+case "${1:-}" in
+  start)
+    if [ -f "$TXN/armed" ] && [ -f "$RUNNER" ]; then
+      echo "entware-care: unfinished update found, restoring previous versions"
+      # In the background, after the other services had time to start
+      ( sleep 60; exec /opt/bin/sh "$RUNNER" boot ) > /dev/null 2>&1 < /dev/null &
+    else
+      ( sleep 180; exec /opt/bin/entware-care boot ) > /dev/null 2>&1 < /dev/null &
+    fi ;;
+  stop|restart|check|status) ;;
+  *) echo "Usage: $0 start" ; exit 1 ;;
+esac

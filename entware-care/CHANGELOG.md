@@ -15,6 +15,7 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 - `entware-care downgrade`: return to the stable versions, with the same saved copies, checks and automatic rollback as an update. Packages that are not in stable, are pinned, or are needed by the remaining ones stay
 - `status.sh --json`: fields `channel` and `ahead`
 - `HEALTH_SKIP` in `config.conf`: packages and Entware daemons, separated by spaces, that health checks ignore
+- `LOG_KEEP_LINES` in `config.conf`: how many lines of the log to keep, 2000 by default. Before, a log over 256 KB was cut to 500 lines
 
 ### Changed
 - `net-check` is not a part of health checks by default: a tunnel failure stopped automatic updates and could roll back a good one

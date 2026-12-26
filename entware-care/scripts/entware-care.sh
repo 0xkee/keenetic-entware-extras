@@ -56,12 +56,11 @@ say() {
 
 logged() { "$@" >> "$LOG_FILE" 2>&1; }
 
+# Keep the last LOG_KEEP_LINES. The extra 10% is to not rewrite the file every time.
 trim_log() {
-  local size
   if [ ! -f "$LOG_FILE" ]; then return 0; fi
-  size="$(wc -c < "$LOG_FILE")"
-  if [ "$size" -gt 262144 ]; then
-    tail -n 500 "$LOG_FILE" > "$LOG_FILE.tmp" && mv "$LOG_FILE.tmp" "$LOG_FILE"
+  if [ "$(wc -l < "$LOG_FILE")" -gt $((LOG_KEEP_LINES * 11 / 10)) ]; then
+    tail -n "$LOG_KEEP_LINES" "$LOG_FILE" > "$LOG_FILE.tmp" && mv "$LOG_FILE.tmp" "$LOG_FILE"
   fi
 }
 

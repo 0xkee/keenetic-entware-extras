@@ -178,13 +178,15 @@ The update channel is not here, see [Channels](#channels).
 | `HANG_MIN` | `60` | minutes before a running update counts as hung |
 | `VERIFY_TIMEOUT` | `180` | seconds to wait for services after an update |
 | `HEALTH_SKIP` | `"net-check"` | what health checks ignore: these packages and Entware daemons (process names), separated by spaces; empty = check everything |
+| `LOG_KEEP_LINES` | `2000` | lines of the log to keep; older ones are removed when the next job starts |
 
 > 📝 In `config.conf` specify only parameters that differ from `defaults.conf`. It is not touched by package updates.
 
 The changes apply from the next run. The space an update needs is calculated
 before it starts.
 
-State: `/opt/var/lib/entware-care/`, log: `/opt/var/log/entware-care.log`.
+State: `/opt/var/lib/entware-care/`, log: `/opt/var/log/entware-care.log`
+(trimmed by entware-care itself, no logrotate needed).
 
 ## Removal
 

@@ -185,4 +185,11 @@ assert_eq 'merge: replace only' 'one TWO three mine' "$(config_merged "$TMP/c" 2
 assert_eq 'merge: everything = new file' "$(cat "$TMP/c-opkg")" "$(config_merged "$TMP/c" 1,2,3)"
 assert_eq 'merge: nothing = my file' "$(cat "$TMP/c")" "$(config_merged "$TMP/c" 9)"
 
+# shellcheck disable=SC2034  # used by trim_log
+LOG_KEEP_LINES=10 LOG_FILE="$TMP/trim.log"
+seq 11 > "$LOG_FILE"; trim_log
+assert_eq 'log: up to 10% over the limit stays' '11' "$(wc -l < "$LOG_FILE" | tr -d ' ')"
+seq 12 > "$LOG_FILE"; trim_log
+assert_eq 'log: the last lines are kept' '3 12 10' "$(head -n 1 "$LOG_FILE") $(tail -n 1 "$LOG_FILE") $(wc -l < "$LOG_FILE" | tr -d ' ')"
+
 test_summary 'entware-care'

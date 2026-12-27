@@ -722,16 +722,21 @@ remove_feed() {
     sed -i "/^src\/gz ${AGGR6_FEED_NAME} /d" /opt/etc/opkg.conf
 }
 
+# Installed packages that "uninstall all" removes, one per line
+removable_pkgs() {
+    for pkg in $UNINSTALL_ORDER; do
+        if pkg_installed_ver "$pkg" | grep -q .; then
+            echo "$pkg"
+        fi
+    done
+}
+
 # List what will be removed and ask for confirmation
 confirm_uninstall() {
     echo ""
     echo "  🗑  These packages and the opkg feed will be removed:"
     echo ""
-    for pkg in $UNINSTALL_ORDER; do
-        if pkg_installed_ver "$pkg" | grep -q .; then
-            echo "      $pkg"
-        fi
-    done
+    removable_pkgs | sed 's/^/      /'
     echo ""
     confirm "Uninstall everything?"
 }
@@ -846,19 +851,24 @@ show_menu() {
     fi
     if [ "$_menu_new_count" -gt 0 ]; then
         if [ "$_menu_upgr_count" -gt 0 ]; then
-            echo "  A)  Update and install all packages"
+            echo "  A)  Update and install all packages (${_menu_upgr_count} + ${_menu_new_count} new)"
         else
-            echo "  A)  Install all packages"
+            echo "  A)  Install all packages (${_menu_new_count})"
         fi
     fi
     if [ "$_sys_upgr_count" -gt 0 ]; then
         echo "  S)  Update Entware system packages (${_sys_upgr_count})"
     fi
-    if [ -n "$(installed_pkgs)" ]; then
-        echo "  F)  Force reinstall installed packages"
+    # Installed packages missing from the channel cannot be reinstalled
+    _force_count=0
+    for _fp in $(installed_pkgs); do
+        pkg_not_in_channel "$_fp" || _force_count=$((_force_count + 1))
+    done
+    if [ "$_force_count" -gt 0 ]; then
+        echo "  F)  Force reinstall installed packages (${_force_count})"
     fi
     echo "  C)  Change channel (stable/dev)"
-    echo "  U)  Uninstall all packages"
+    echo "  U)  Uninstall all packages ($(removable_pkgs | wc -l | tr -d ' '))"
     echo "  Q)  Quit"
     echo ""
 }

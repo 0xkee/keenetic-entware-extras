@@ -318,10 +318,20 @@ function _careCount(label, pkgs) {
     return label + (pkgs.length > 1 ? ' (' + pkgs.length + ')' : '');
 }
 
+/** Our packages that do not touch the traffic. Entware packages may (smartdns, curl, libraries). */
+var CARE_QUIET = ['webui', 'net-check', 'sys-tune', 'entware-care', 'keenetic-entware-extras', 'aggregate6'];
+
+/** What the user will notice while these packages are being replaced. */
+function _careImpact(pkgs) {
+    var names = pkgs.map(function(p) { return p.name; });
+    if (names.some(function(n) { return CARE_QUIET.indexOf(n) === -1; })) return 'Internet and DNS may drop for a minute. ';
+    return names.indexOf('webui') !== -1 ? 'This page will be unavailable for a moment, internet and DNS keep working. ' : '';
+}
+
 /** Question before an update. */
 function _careConfirm(place, pkgs, warning) {
     return '<div class="ew-care-confirm"><div>' + EW.escapeHtml(warning ||
-        'Internet and DNS may drop for a minute. If something stops working, the previous versions are restored automatically.') + '</div>' +
+        _careImpact(pkgs) + 'If something stops working, the previous versions are restored automatically.') + '</div>' +
         '<div class="ew-care-actions">' + _careBtn('update:' + place, _careCount('Update now', pkgs), { primary: true }) +
         _careBtn('cancel', 'Cancel') + '</div></div>';
 }
@@ -424,7 +434,7 @@ function _careServiceAhead(id) {
 
 /** Question before a return to stable versions. */
 function _careConfirmBack(place, pkgs) {
-    return '<div class="ew-care-confirm"><div>' + (pkgs.length > 1 ? 'Older versions' : 'The older version') + ' will be installed and services restarted. Internet and DNS may drop for a minute. ' +
+    return '<div class="ew-care-confirm"><div>' + (pkgs.length > 1 ? 'Older versions' : 'The older version') + ' will be installed. ' + _careImpact(pkgs) +
         'Older versions may not know your newest settings. If something stops working, the current versions are restored automatically.' +
         (pkgs.some(function(p) { return p.name === 'webui'; }) ? ' WebUI will be older too, and this page may look different.' : '') + '</div>' +
         '<div class="ew-care-actions">' + _careBtn('update:' + place, _careCount('Return now', pkgs), { primary: true }) +

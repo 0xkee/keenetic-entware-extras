@@ -7,6 +7,12 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.50.1] - 2026-12-28
+
+### Fixed
+- The question before an update or a return to Stable warned about internet and DNS even for packages that do not touch them, for example WebUI alone. Now it says what will really happen
+- System Tune settings: zram size and algorithm no longer say that they need a reboot (`sys-tune` 0.4.0)
+
 ## [0.50.0] - 2026-12-28
 
 ### Changed

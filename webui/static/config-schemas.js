@@ -100,11 +100,11 @@ var CONFIG_SCHEMAS = {
           options: [{ value: '', label: 'Auto (RAM/4 if <256 MB, else off)' }, { value: '0', label: 'Off' },
                     { value: '16', label: '16 MB' }, { value: '32', label: '32 MB' },
                     { value: '64', label: '64 MB' }, { value: '128', label: '128 MB' }],
-          hint: 'New size applies after reboot',
-          desc: 'Compressed swap in RAM. Stops thrashing and OOM kills on low-RAM routers (measured on 128 MB: sys CPU 70% \u2192 8%). Turning on/off applies immediately; a size change needs a reboot (zram cannot be resized live on Keenetic kernels).' },
+          hint: 'Applies at once if RAM allows',
+          desc: 'Compressed swap in RAM. Stops thrashing and OOM kills on low-RAM routers (measured on 128 MB: sys CPU 70% \u2192 8%). Changes apply at once if the swapped data fits in free RAM, otherwise after a reboot: the card shows it.' },
         { key: 'ZRAM_ALGO', label: 'Compression', type: 'select',
           options: [{ value: 'lzo', label: 'lzo (fastest)' }, { value: 'zstd', label: 'zstd (better ratio)' }, { value: 'deflate', label: 'deflate' }],
-          hint: 'Applies after reboot',
+          hint: 'Applies at once if RAM allows',
           desc: 'zram compression algorithm. lzo: lowest CPU cost (recommended for MIPS). zstd/deflate compress better but use more CPU.' }
     ],
     'entware-care': [

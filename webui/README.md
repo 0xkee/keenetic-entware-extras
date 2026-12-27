@@ -6,7 +6,7 @@ Monitoring web panel for Keenetic/Entware — service status dashboard + stock W
 
 Typical use cases:
 - 📊 **Monitoring:** unified status dashboard for geo-split, smartdns-geo-conf, smartdns-redirect, sys-tune, entware-care, system (uptime, RAM, disk)
-- 🎨 **Integration:** Entware Extras card on stock Keenetic dashboard + Cards Position dialog via inject.js (dashboard card + optional sidebar, `INJECT_SIDEBAR=0` by default)
+- 🎨 **Integration:** Entware Extras card on stock Keenetic dashboard + Cards Position dialog via inject.js (dashboard card + sidebar menu, `INJECT_SIDEBAR=0` turns the menu off)
 - 🔌 **API:** JSON endpoints for automation and monitoring via Lua
 
 ## Installation
@@ -107,7 +107,7 @@ Config file: `config/config.conf`
 |-----------|---------|-------------|
 | `ENABLED` | `"yes"` | Enable/disable service (`"yes"` / `"no"`) |
 | `LISTEN_PORT` | `8080` | nginx-webui port |
-| `INJECT_SIDEBAR` | `0` | Sidebar menu injection into stock UI (0/1) |
+| `INJECT_SIDEBAR` | `1` | Sidebar menu injection into stock UI (0/1) |
 | `DASH_POLL_INTERVAL_SEC` | `30` | Dashboard API polling interval (seconds). Replaces `DASH_POLL_INTERVAL` (ms) since 0.42.0, converted automatically |
 | `PIDFILE` | `/opt/tmp/nginx-webui.pid` | PID file (tmpfs — reset on reboot) |
 | `LOG_TAG` | `"kee-webui"` | Tag for logger |

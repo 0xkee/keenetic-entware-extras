@@ -77,7 +77,7 @@ patch_index() {
     _POLL_MS=$((DASH_POLL_INTERVAL_SEC * 1000))
 
     # Version-agnostic: </body> and </head> are stable
-    sed -e "s|</body>|<script>window.__ewConfig={injectSidebar:${INJECT_SIDEBAR:-0},pollInterval:${_POLL_MS}}</script><script src=\"/custom/shared.js\"></script><script src=\"/custom/detail-render.js\"></script><script src=\"/custom/inject-dashboard.js\"></script><script src=\"/custom/inject.js\"></script></body>|" \
+    sed -e "s|</body>|<script>window.__ewConfig={injectSidebar:${INJECT_SIDEBAR:-1},pollInterval:${_POLL_MS}}</script><script src=\"/custom/shared.js\"></script><script src=\"/custom/detail-render.js\"></script><script src=\"/custom/inject-dashboard.js\"></script><script src=\"/custom/inject.js\"></script></body>|" \
         -e 's|</head>|<link rel="stylesheet" href="/custom/inject.css"></head>|' \
         "$HTDOCS/index.html" > "$1/index.html.tmp"
 

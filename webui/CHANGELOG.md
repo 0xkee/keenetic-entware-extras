@@ -7,6 +7,11 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-28
+
+### Changed
+- The menu **Entware Extras** in the stock sidebar is on by default (`INJECT_SIDEBAR=1`), also after an update if the setting was not changed. To turn it off: WebUI settings, **Inject Sidebar**
+
 ## [0.49.0] - 2026-12-28
 
 ### Added

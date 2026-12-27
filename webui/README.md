@@ -223,7 +223,7 @@ nginx-webui status:
 
   HTTP:
     Static:      GET / → 200 ✓
-    API:         GET /api/system/info → 200 ✓
+    API:         GET /api/system/info → 401 ✓   (works, asks for a session)
 
   Logrotate:
     Binary:      /opt/sbin/logrotate ✓

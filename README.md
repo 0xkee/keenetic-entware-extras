@@ -72,8 +72,9 @@ One command checks everything: is your traffic going where you think? Are DNS re
 
 **Dashboard in your browser.**
 
-Web panel on port `:8080` with live status of all services. Config editor with validation, zone/provider selectors, toggle switches. Integrates into the stock Keenetic dashboard — adds an Entware Extras card and optional sidebar link.
+Web panel on port `:8080` with live status of all services. Config editor with validation, zone/provider selectors, toggle switches. Integrates into the stock Keenetic dashboard — adds an Entware Extras card and a sidebar menu (can be turned off).
 
+- One sign-in with the stock Keenetic UI, no separate password
 - Schema-driven config editor for all packages
 - Status API with shared-memory cache (low CPU even with multiple tabs)
 - Auto-patches stock Keenetic UI bundles (KeeneticOS 5.0–5.2)
@@ -179,7 +180,7 @@ Entware's own packages (busybox, curl, nginx, …) are upgraded separately: choo
 curl -fsSL https://raw.githubusercontent.com/0xkee/keenetic-entware-extras/master/scripts/install.sh | sh -s -- --upgrade-system
 ```
 
-Several menu options can be combined, e.g. `s p 7`: system packages, then ours, then package 7. They run in the order entered.
+Several menu options can be combined, e.g. `s p 7`: system packages, then ours, then package 7. They run in the order entered. The options with "Extras packages" (`P`, `A`, `F`, `U`) do not touch Entware's own packages; to update everything, enter `s a`.
 
 After a system upgrade the installer restarts webui and SmartDNS if they were affected, and keeps the stock Entware nginx disabled. The `--upgrade-system` flag does not ask for confirmation.
 

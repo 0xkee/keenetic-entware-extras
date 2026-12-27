@@ -11,7 +11,8 @@
 - 🧬 **DNS Check** — диагностика DNS: какая зона, какой upstream, какие IP получит клиент
 - ⚙️ **Config Editor** — редактор конфигураций всех сервисов прямо из браузера
 - 🔴 **Обновления пакетов** — красные кружки с числом обновлений и кнопка Update (нужен пакет [entware-care](../../entware-care/docs/user-manual.ru.md))
-- 🎨 **Интеграция в stock WebUI** — карточка Entware Extras на стоковом дашборде Keenetic
+- 🎨 **Интеграция в stock WebUI** — карточка Entware Extras на стоковом дашборде Keenetic и раздел в боковом меню
+- 🔑 **Общий вход** — тот же, что в штатном WebUI, без отдельного пароля
 - ⚡ **Управление** — старт/стоп сервисов, обновление данных через браузер
 
 ---
@@ -65,7 +66,7 @@ opkg install webui
 | URL | Описание |
 |-----|----------|
 | `http://<ip-роутера>:8080/custom/` | Кастомный дашборд (рекомендуется) |
-| `http://<ip-роутера>:8080/` | Патченный штатный WebUI с карточкой Entware |
+| `http://<ip-роутера>:8080/` | Патченный штатный WebUI с карточкой и меню Entware Extras |
 
 ---
 
@@ -331,6 +332,7 @@ opkg install webui
 | `/api/sys-tune/status` | 5с | Статус sys-tune |
 | `/api/entware-care/status` | 5с | Обновления, ход, очередь, состояние |
 | `/api/webui/status` | 5с | Самодиагностика webui |
+| `/api/webui/session` | — | `{"ok":true}`, если вход выполнен |
 
 ### POST — действия (инвалидируют кэш)
 
@@ -348,6 +350,7 @@ opkg install webui
 | `/api/entware-care/stop` | Выключить автоматические обновления |
 | `/api/entware-care/check` | Проверить обновления (фоново) |
 | `/api/entware-care/update` | Обновить или поставить в очередь: `{"target":"kee"}`, `entware`, `core` или имена пакетов |
+| `/api/entware-care/downgrade` | Вернуть версии из stable: `{"target":"webui"}`, без тела — все, какие можно |
 | `/api/entware-care/dismiss` | Убрать результат или отменить ожидающее: `{"target":"entware"}` |
 | `/api/entware-care/configs` | Новые настройки: `{"action":"diff","file":"/opt/etc/..."}`, также `keep` и `merge` |
 | `/api/geo-split/update-subnets` | Обновить подсети (фоново) |
@@ -418,7 +421,7 @@ nginx-webui status: ✓ Alive
 
   HTTP:
     Static:      GET / → 200 ✓
-    API:         GET /api/system/info → 200 ✓
+    API:         GET /api/system/info → 401 ✓   (работает и просит вход)
 
   Upstream:
     Stock httpd: 192.168.1.1:80 → listening ✓

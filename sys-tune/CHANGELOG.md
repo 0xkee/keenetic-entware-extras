@@ -7,6 +7,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Changed
+- A new zram size or algorithm applies at once, without a reboot, if the swapped data fits in free RAM
+
+### Fixed
+- Status did not say that new zram settings were waiting for a reboot. Now it shows, for example, `On, 128 MB after reboot`
+
 ## [0.3.1] - 2026-12-26
 
 ### Changed

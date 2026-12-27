@@ -6,7 +6,8 @@
 #   start   — apply tweaks: zram swap, if this router needs it (idempotent)
 #   stop    — swapoff zram (module stays loaded: rmmod crashes 4.9-ndm kernel);
 #             with too little free RAM swap stays on until reboot
-#   restart — stop + start (size change still requires reboot)
+#   restart — apply the config: new size and algorithm at once if swapped
+#             data fits in RAM, otherwise after reboot
 #   enable  — persistent on (init symlink) + start
 #   disable — stop + persistent off
 #   status  — short state
@@ -31,8 +32,17 @@ zram_active() {
   grep -q "^/dev/$ZDEV " /proc/swaps 2>/dev/null
 }
 
+# swapoff returns all swapped data to RAM. True if it fits and
+# ZRAM_STOP_RESERVE MB stay available; otherwise the OOM killer may start.
+zram_fits_in_ram() {
+  local _used _avail
+  _used="$(awk -v d="/dev/$ZDEV" '$1 == d { print $4 }' /proc/swaps)"
+  _avail="$(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo)"
+  [ "$((_avail - _used))" -ge "$((ZRAM_STOP_RESERVE * 1024))" ]
+}
+
 zram_start() {
-  local _mb _cur _algo
+  local _mb _algo _ko
   _mb="$(zram_size_mb)"
   if [ "$_mb" -le 0 ]; then
     if zram_active; then
@@ -43,37 +53,35 @@ zram_start() {
     return 0
   fi
   if zram_active; then
-    echo " zram: already active"
-    return 0
+    if [ -z "$(zram_pending)" ]; then
+      echo " zram: already active"
+      return 0
+    fi
+    if ! zram_fits_in_ram || ! swapoff "/dev/$ZDEV"; then
+      log "zram: $(zram_pending) after reboot, not enough free RAM to change it now"
+      echo " zram: $(zram_pending) after reboot"
+      return 0
+    fi
   fi
   if [ ! -d "$ZSYS" ]; then
-    local _ko=""
     for _ko in /lib/modules/*/zram.ko; do break; done
     [ -f "$_ko" ] || { log_error "zram.ko not found in firmware"; return 1; }
     insmod "$_ko" num_devices=1 || { log_error "insmod zram failed"; return 1; }
   fi
-  _cur="$(cat "$ZSYS/disksize")"
-  if [ "$_cur" = "0" ]; then
-    # Fresh device: algorithm and size can only be set before first use
+  # Size and algorithm can be set only on an empty device. If the reset fails,
+  # swap goes on with the old ones.
+  if [ "$(cat "$ZSYS/disksize")" != "0" ] && [ -n "$(zram_pending)" ]; then
+    echo 1 > "$ZSYS/reset" || log_error "zram reset failed, new settings apply after reboot"
+  fi
+  if [ "$(cat "$ZSYS/disksize")" = "0" ]; then
     _algo="${ZRAM_ALGO:-lzo}"
     grep -qw "$_algo" "$ZSYS/comp_algorithm" && echo "$_algo" > "$ZSYS/comp_algorithm"
     echo "$((_mb * 1024 * 1024))" > "$ZSYS/disksize"
     mkswap "/dev/$ZDEV" >/dev/null
-  elif [ "$_cur" != "$((_mb * 1024 * 1024))" ]; then
-    echo " zram: size change ($((_cur / 1048576)) → ${_mb} MB) takes effect after reboot"
   fi
   swapon -p "${ZRAM_PRIORITY:-100}" "/dev/$ZDEV"
-  log "zram swap on: $(($(cat "$ZSYS/disksize") / 1048576)) MB, $(sed 's/.*\[\(.*\)\].*/\1/' "$ZSYS/comp_algorithm")"
+  log "zram swap on: $(($(cat "$ZSYS/disksize") / 1048576)) MB, $(zram_algo_now)"
   echo " zram: on ($(($(cat "$ZSYS/disksize") / 1048576)) MB)"
-}
-
-# swapoff returns all swapped data to RAM. True if it fits and
-# ZRAM_STOP_RESERVE MB stay available; otherwise the OOM killer may start.
-zram_fits_in_ram() {
-  local _used _avail
-  _used="$(awk -v d="/dev/$ZDEV" '$1 == d { print $4 }' /proc/swaps)"
-  _avail="$(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo)"
-  [ "$((_avail - _used))" -ge "$((ZRAM_STOP_RESERVE * 1024))" ]
 }
 
 zram_stop() {
@@ -94,8 +102,7 @@ case "${1:-}" in
     zram_start ;;
   stop)    zram_stop ;;
   restart)
-    # Apply current config without swapoff churn (WebUI config save calls this):
-    # enabled + size>0 → ensure on (size change → reboot); otherwise → off.
+    # WebUI config save calls this. No swapoff if nothing has changed.
     if is_service_enabled "$INIT_NAME" && [ "$(zram_size_mb)" -gt 0 ]; then
       zram_start
     else

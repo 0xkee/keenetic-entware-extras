@@ -97,7 +97,7 @@ function careApplyData(data) {
 }
 
 function careFetchLog() {
-    fetch(CARE_API + 'log', { cache: 'no-store' })
+    EW.apiFetch(CARE_API + 'log', { cache: 'no-store' })
         .then(function(r) { return r.json(); })
         .then(function(d) {
             _care.logText = d.output || 'The log is empty.';
@@ -113,7 +113,7 @@ function carePost(action, body) {
         opts.headers = { 'Content-Type': 'application/json' };
         opts.body = JSON.stringify(body);
     }
-    return fetch(CARE_API + action, opts).then(function(r) {
+    return EW.apiFetch(CARE_API + action, opts).then(function(r) {
         if (r.status === 401) throw new Error('Session expired. Sign in to the router and try again.');
         return r.json();
     }).then(function(d) {

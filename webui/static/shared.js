@@ -47,6 +47,57 @@ window.EW = (function() {
      *  Mapped to human labels for UI display. */
     var IFACE_SPECIAL = { 'auto': 'Auto (ISP detect)', 'default': 'Default route', 'direct': 'Direct (ISP)', '*': 'All VPNs (*)' };
 
+    /** sessionStorage key: where to return after the stock sign-in (see inject.js) */
+    var RETURN_KEY = 'ew-return';
+    var RETURN_MAX_AGE = 600000;   // ms
+
+    /** Session lost on a /custom/ page: open the stock UI, it shows the sign-in page. */
+    function _goToSignIn() {
+        if (window.top !== window) {
+            window.top.location.replace('/');
+            return;
+        }
+        try {
+            sessionStorage.setItem(RETURN_KEY, JSON.stringify({ hash: location.hash, ts: Date.now() }));
+        } catch (_) { /* no storage: sign-in works, only without the return */ }
+        location.replace('/');
+    }
+
+    /**
+     * fetch() for /api/*. On 401 a /custom/ page goes to the stock sign-in;
+     * on stock pages the stock UI handles the lost session itself.
+     * @returns {Promise<Response>}
+     */
+    function apiFetch(url, opts) {
+        return fetch(url, opts).then(function(r) {
+            if (r.status === 401 && location.pathname.indexOf('/custom/') === 0) _goToSignIn();
+            return r;
+        });
+    }
+
+    /**
+     * Stock page opened by _goToSignIn(): go back once the user has signed in.
+     * Called periodically by inject.js.
+     */
+    function returnAfterSignIn() {
+        var hash;
+        try {
+            var mark = JSON.parse(sessionStorage.getItem(RETURN_KEY));
+            if (!mark) return;
+            if (!(Date.now() - mark.ts < RETURN_MAX_AGE)) {
+                sessionStorage.removeItem(RETURN_KEY);
+                return;
+            }
+            hash = String(mark.hash || '').replace(/^#?/, '#');
+        } catch (_) { return; }
+        if (location.pathname === '/login') return;
+        fetch('/api/webui/session', { cache: 'no-store' }).then(function(r) {
+            if (!r.ok) return;
+            sessionStorage.removeItem(RETURN_KEY);
+            location.replace('/custom/' + hash);
+        }).catch(function() { /* next tick */ });
+    }
+
     /**
      * Eagerly load interface label map from backend.
      * Populates window._ewIfaceMap (dev → human label).
@@ -58,7 +109,7 @@ window.EW = (function() {
     var _ifaceMapPromise = null;
     function loadIfaceMap() {
         if (_ifaceMapPromise) return _ifaceMapPromise;
-        _ifaceMapPromise = fetch('/api/system/interfaces', { cache: 'no-store' })
+        _ifaceMapPromise = apiFetch('/api/system/interfaces', { cache: 'no-store' })
             .then(function(r) { return r.ok ? r.json() : null; })
             .then(function(data) {
                 if (data && data.interfaces) {
@@ -848,6 +899,8 @@ window.EW = (function() {
         SERVICE_APIS: SERVICE_APIS,
         TIMER_KEYS: TIMER_KEYS,
         UPDATE_ACTIONS: UPDATE_ACTIONS,
+        apiFetch: apiFetch,
+        returnAfterSignIn: returnAfterSignIn,
         loadIfaceMap: loadIfaceMap,
         ifaceLabelFull: ifaceLabelFull,
         ifaceLabelShort: _ifaceLabelShort,

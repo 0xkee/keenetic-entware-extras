@@ -205,7 +205,7 @@ function fetchStatus(url, id, skipLoading) {
     _inflightControllers[id] = controller;
     var timer = setTimeout(function() { controller.abort(); }, FETCH_TIMEOUT);
 
-    fetch(url, { signal: controller.signal })
+    EW.apiFetch(url, { signal: controller.signal })
         .then(function(resp) {
             clearTimeout(timer);
             if (!resp.ok) {
@@ -570,7 +570,7 @@ function handleToggle(serviceId, checkbox) {
     var action = checkbox.checked ? "start" : "stop";
     checkbox.disabled = true;
 
-    fetch("/api/" + serviceId + "/" + action, { method: "POST" })
+    EW.apiFetch("/api/" + serviceId + "/" + action, { method: "POST" })
         .then(function(r) { return r.json(); })
         .then(function(data) {
             checkbox.disabled = false;
@@ -688,7 +688,7 @@ document.addEventListener("DOMContentLoaded", function() {
         var actionUrl = btn.getAttribute('data-action');
         btn.classList.add('ew-update-btn--spinning');
         btn.disabled = true;
-        fetch(actionUrl, { method: 'POST' })
+        EW.apiFetch(actionUrl, { method: 'POST' })
             .then(function(r) { return r.json(); })
             .then(function() {
                 btn.classList.remove('ew-update-btn--spinning');

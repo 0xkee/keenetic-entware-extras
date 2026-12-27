@@ -99,15 +99,15 @@ function loadConfigModal(svcId) {
     if (!body) return;
 
     var schema = CONFIG_SCHEMAS[svcId];
-    var configPromise = fetch('/api/' + svcId + '/config').then(function(r) { return r.json(); });
-    var ifacesPromise = fetch('/api/system/interfaces').then(function(r) { return r.json(); });
+    var configPromise = EW.apiFetch('/api/' + svcId + '/config').then(function(r) { return r.json(); });
+    var ifacesPromise = EW.apiFetch('/api/system/interfaces').then(function(r) { return r.json(); });
     // Fetch zone data for services with zone_selector fields (smartdns + geo-split)
     var zonesPromise = (svcId === 'smartdns' || svcId === 'geo-split')
-        ? fetch('/api/system/zones').then(function(r) { return r.json(); })
+        ? EW.apiFetch('/api/system/zones').then(function(r) { return r.json(); })
         : Promise.resolve(null);
     // Fetch DNS providers list dynamically (smartdns config editor)
     var providersPromise = (svcId === 'smartdns')
-        ? fetch('/api/system/dns-providers').then(function(r) { return r.json(); })
+        ? EW.apiFetch('/api/system/dns-providers').then(function(r) { return r.json(); })
         : Promise.resolve(null);
 
     Promise.all([configPromise, ifacesPromise, zonesPromise, providersPromise])
@@ -226,7 +226,7 @@ function saveConfig(svcId) {
     if (saveBtn) saveBtn.disabled = true;
     if (statusEl) { statusEl.textContent = 'Saving...'; statusEl.className = 'ew-modal__status'; }
 
-    fetch('/api/' + svcId + '/config', {
+    EW.apiFetch('/api/' + svcId + '/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config)
@@ -243,7 +243,7 @@ function saveConfig(svcId) {
                 }
                 if (saveBtn) saveBtn.disabled = true;
                 var pollTimer = setInterval(function() {
-                    fetch('/api/' + svcId + '/status', { signal: AbortSignal.timeout(2000) })
+                    EW.apiFetch('/api/' + svcId + '/status', { signal: AbortSignal.timeout(2000) })
                         .then(function(r) { return r.json(); })
                         .then(function() {
                             clearInterval(pollTimer);

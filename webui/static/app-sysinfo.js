@@ -21,7 +21,7 @@ var SYSINFO_ICONS = {
  * Fetch system info (hostname, uptime, RAM, ZRAM, disk, CPU, temperature) and render header bar.
  */
 function fetchSystemInfo() {
-    fetch("/api/system/info")
+    EW.apiFetch("/api/system/info")
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (!data || !data.ok) return;

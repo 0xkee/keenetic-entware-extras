@@ -219,7 +219,8 @@ show_http() {
   fi
 
   http_code="$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 5 "${BASE_URL}/api/system/info" 2>/dev/null)" || true
-  if [ "$http_code" = "200" ]; then
+  # 401: the API works and asks for a stock UI session, which we do not have here
+  if [ "$http_code" = "200" ] || [ "$http_code" = "401" ]; then
     status_line "API" "GET /api/system/info → $http_code" "ok"
   else
     status_line "API" "GET /api/system/info → ${http_code:-timeout}" "fail"; STATUS_OK=1

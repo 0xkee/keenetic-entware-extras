@@ -859,6 +859,9 @@
     setInterval(function() {
         var currentPath = window.location.pathname;
 
+        // Came from /custom/ to sign in
+        EW.returnAfterSignIn();
+
         // Re-inject sidebar if Angular removed it (only when enabled)
         if (__cfg.injectSidebar && !document.querySelector('.entware-menu-section')) {
             injected = false;

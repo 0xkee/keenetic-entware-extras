@@ -122,6 +122,12 @@ opkg install webui
 
 Доступен по адресу: `http://<ip-роутера>:8080/custom/`
 
+#### Вход
+
+Отдельного пароля нет, вход общий со штатным WebUI. Без входа `/custom/` откроет штатную страницу входа и затем вернёт на ту же вкладку. Повторно входить не нужно ни в `/custom/`, ни в штатном WebUI на `:80` и `:8080`. Выход тоже общий.
+
+Вход действует для одного адреса: если войти по IP, а потом открыть роутер по имени, браузер попросит войти снова. Вход по `https://` не действует для `http://…:8080`.
+
 #### Карточки сервисов
 
 Дашборд отображает карточку для каждого установленного сервиса:
@@ -311,6 +317,8 @@ opkg install webui
 
 Все API-эндпоинты доступны через Lua-роутер (`api-router.lua`).
 
+Начиная с 0.49.0 всем запросам нужна сессия штатного WebUI. Без неё ответ `401`, а если штатный веб-сервер не отвечает — `503`. Для скриптов на роутере есть `status.sh --json` каждого пакета, ему сессия не нужна.
+
 ### GET — статусы (кэшируются)
 
 | Эндпоинт | TTL | Описание |
@@ -358,21 +366,25 @@ opkg install webui
 
 ### Пример использования
 
+Примеры выполняются с cookie из браузера, где выполнен вход (инструменты разработчика → Network → заголовок `Cookie`). Cookie живёт 5 минут после последнего запроса.
+
 ```sh
+COOKIE='имя=значение'
+
 # Статус geo-split
-curl http://192.168.1.1:8080/api/geo-split/status
+curl -b "$COOKIE" http://192.168.1.1:8080/api/geo-split/status
 
 # Route Check — проверить маршрут до ozon.ru
-curl "http://192.168.1.1:8080/api/geo-split/route-check?host=ozon.ru"
+curl -b "$COOKIE" "http://192.168.1.1:8080/api/geo-split/route-check?host=ozon.ru"
 
 # Route Check — от лица конкретного клиента
-curl "http://192.168.1.1:8080/api/geo-split/route-check?host=github.com&from=AA:BB:CC:DD:EE:FF"
+curl -b "$COOKIE" "http://192.168.1.1:8080/api/geo-split/route-check?host=github.com&from=AA:BB:CC:DD:EE:FF"
 
 # DNS Check
-curl "http://192.168.1.1:8080/api/smartdns/dns-check?host=google.com"
+curl -b "$COOKIE" "http://192.168.1.1:8080/api/smartdns/dns-check?host=google.com"
 
 # Обновить подсети
-curl -X POST http://192.168.1.1:8080/api/geo-split/update-subnets
+curl -b "$COOKIE" -X POST http://192.168.1.1:8080/api/geo-split/update-subnets
 ```
 
 ### Формат ответа
@@ -434,6 +446,8 @@ nginx-webui status: ✓ Alive
 |---------|---------|---------|
 | Порт 8080 не отвечает | nginx не запущен | `S80nginx-webui start` |
 | 502 Bad Gateway на `/` | Stock httpd (:80) недоступен | Проверить, что Keenetic httpd работает |
+| API отвечает 401 | Нет входа в штатный WebUI | Войти на `http://<ip-роутера>:8080/` |
+| API отвечает 503 | Штатный веб-сервер (:80) не отвечает или временно заблокировал вход после нескольких неверных паролей | Подождать 15 минут или проверить `http://<ip-роутера>/` |
 | API возвращает ошибку | Lua-модуль не загружен | `opkg install nginx-mod-lua` + restart |
 | Stock UI не патчится | Архитектура бандла не распознана | Нажать кнопку пересборки у Patch Set в карточке WebUI или выполнить `/opt/etc/init.d/S80nginx-webui rebuild`; проверить `logread -e ew-patch`. Обычный rename enum обрабатывается автоматически; если изменилась архитектура Angular — нужна новая family |
 | Route Check: «timeout» | DNS-резолвер не отвечает | Проверить SmartDNS: `dig ya.ru @127.0.0.1 -p 6053` |

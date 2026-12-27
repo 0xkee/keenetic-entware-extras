@@ -7,6 +7,18 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-28
+
+### Added
+- One sign-in for everything: `/custom/` opens the sign-in page of the stock UI when there is no session, then returns to the same tab. A session of the stock UI (`:80` or `:8080`, same address) opens `/custom/` at once, and the other way round
+
+### Changed
+- **All of `/api/*` needs a session of the stock UI**, not only POST: anyone in the LAN could read the list of clients, the settings and the logs. External scripts without a session now get 401. On the router use `status.sh --json`
+- If you have edited `config/nginx.conf`, opkg keeps your copy and GET requests stay open: take over the `/api/` and `/_session_check` locations and `auth_cache` from `nginx.conf-opkg`
+
+### Fixed
+- POST requests were let in when the stock httpd did not answer. Now such requests get 503
+
 ## [0.48.1] - 2026-12-27
 
 ### Changed

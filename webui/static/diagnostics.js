@@ -29,7 +29,7 @@ var _wanPathsReady = null;
  */
 function _fetchWithRetry(url, retries) {
     if (retries === undefined) retries = RETRY_MAX;
-    return fetch(url).then(function(resp) {
+    return EW.apiFetch(url).then(function(resp) {
         if (resp.status === 429 && retries > 0) {
             var delay = RETRY_BASE_DELAY * (RETRY_MAX - retries + 1);
             return new Promise(function(resolve) {
@@ -222,7 +222,7 @@ function _loadInterfaces(wrapEl) {
     ], 'br0');
 
     var ifacesP = EW.loadIfaceMap();
-    var clientsP = fetch('/api/system/clients').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+    var clientsP = EW.apiFetch('/api/system/clients').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
 
     Promise.all([ifacesP, clientsP]).then(function(results) {
         var ifData = results[0];
@@ -595,7 +595,7 @@ function openRouteCheckModal() {
         historyKey: ROUTE_HISTORY_KEY,
         hasIface: true,
         preOpen: function() {
-            _wanPathsReady = fetch('/api/geo-split/wan-paths').then(function(r) {
+            _wanPathsReady = EW.apiFetch('/api/geo-split/wan-paths').then(function(r) {
                 return r.ok ? r.json() : null;
             }).then(function(paths) {
                 if (Array.isArray(paths)) _cachedWanPaths = paths;

@@ -95,6 +95,13 @@ end
 
 -- ── Dispatch ─────────────────────────────────────────────────────────────────
 
+-- Session probe for the UI: auth-guard.lua has let the request in
+if uri == "/api/webui/session" then
+    ngx.header["Cache-Control"] = "no-store"
+    ngx.say('{"ok":true}')
+    return
+end
+
 -- Dispatch: lua_routes lookup
 local route_cfg = lua_routes[uri]
 if route_cfg then
@@ -289,7 +296,7 @@ if uri == "/api/geo-split/route-check" then
 end
 
 -- entware-care: actions with a JSON body. POST only, even to look at settings:
--- they may hold passwords, and GET requests are not authenticated.
+-- they may hold passwords, which must not get into URLs and caches.
 --   update, dismiss  {"target":"entware"} or {"target":"geo-split aggregate6"}
 --   downgrade        {"target":"webui"}, no body = all: return to the versions of the stable channel
 --   configs          {"action":"diff|keep|merge","file":"/opt/...","changes":"1,3","sum":"..."}

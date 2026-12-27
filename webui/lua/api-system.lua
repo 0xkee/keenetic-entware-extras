@@ -216,6 +216,27 @@ local function get_iface_labels()
     return labels
 end
 
+--- Device name as set in the stock UI ("system description"), else the model.
+-- Cached: ndmc is a separate process, the name rarely changes.
+-- @return string — name, or "" if ndmc gives neither
+local function get_device_name()
+    local cached = cache:get("system::name")
+    if cached then return cached end
+
+    local out = run_cmd('ndmc -c "show version" 2>/dev/null')
+    local function field(key)
+        local val = ("\n" .. out):match("\n[ \t]*" .. key .. ":[ \t]*([^\r\n]*)") or ""
+        -- ndm may print non-ASCII bytes as \xHH
+        val = val:gsub("\\x(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
+        return (val:gsub("%s+$", ""))
+    end
+
+    local name = field("description")
+    if name == "" then name = field("model") end
+    cache:set("system::name", name, name ~= "" and 300 or 60)
+    return name
+end
+
 --- Build /api/system/info response purely in Lua (no shell JSON construction).
 -- @return string — JSON
 function M.info()
@@ -299,6 +320,11 @@ function M.info()
             disk_free = a
         end
     end
+    -- device and filesystem type: the last mount on /opt is the visible one
+    local disk_dev, disk_fs = "", ""
+    for dev, dir, fs in (read_file("/proc/mounts") or ""):gmatch("(%S+) (%S+) (%S+)[^\n]*") do
+        if dir == "/opt" then disk_dev, disk_fs = dev, fs end
+    end
 
     -- CPU load average from /proc/loadavg (kept for tooltip, not for bar)
     local load1 = "0"
@@ -371,6 +397,7 @@ function M.info()
     end
 
     return '{"ok":true,'
+        .. '"name":"' .. json_escape(get_device_name()) .. '",'
         .. '"hostname":"' .. json_escape(hostname) .. '",'
         .. '"uptime":"' .. json_escape(uptime_str) .. '",'
         .. '"cpu_load":{"load1":' .. load1 .. ',"load5":' .. load5
@@ -378,7 +405,8 @@ function M.info()
         .. '"cpu_temp":' .. cpu_temp_json .. ',"cpu_temp_limits":' .. _thermal_limits_json .. ','
         .. '"memory":{"total_kb":' .. mem_total .. ',"available_kb":' .. mem_available .. '},'
         .. '"zram":' .. zram_json .. ','
-        .. '"disk_opt":{"total_kb":' .. disk_total .. ',"used_kb":' .. disk_used .. ',"free_kb":' .. disk_free .. '}'
+        .. '"disk_opt":{"total_kb":' .. disk_total .. ',"used_kb":' .. disk_used .. ',"free_kb":' .. disk_free
+        .. ',"device":"' .. json_escape(disk_dev) .. '","fs":"' .. json_escape(disk_fs) .. '"}'
         .. '}'
 end
 

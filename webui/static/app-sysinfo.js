@@ -17,6 +17,11 @@ var SYSINFO_ICONS = {
     disk: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px"><path d="M20 6H12L10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>'
 };
 
+/** Size in KB as text with one decimal: "55.1 MB", "7.3 GB". */
+function sizeText(kb) {
+    return kb < 1048576 ? (kb / 1024).toFixed(1) + ' MB' : (kb / 1048576).toFixed(1) + ' GB';
+}
+
 /**
  * Fetch system info (hostname, uptime, RAM, ZRAM, disk, CPU, temperature) and render header bar.
  */
@@ -57,9 +62,18 @@ function fetchSystemInfo() {
                     '</span>';
             }
 
+            // /opt: percent as in df — used / (used + available), without the reserved space.
             var diskPct = 0;
-            if (data.disk_opt && data.disk_opt.total_kb > 0) {
-                diskPct = Math.ceil((data.disk_opt.used_kb / data.disk_opt.total_kb) * 100);
+            var diskTip = '';
+            var d = data.disk_opt;
+            if (d && d.total_kb > 0) {
+                diskPct = Math.round((d.used_kb / ((d.used_kb + d.free_kb) || 1)) * 100);
+                diskTip = ' data-tooltip="' +
+                    (d.device ? 'Filesystem: ' + EW.escapeHtml(d.device + (d.fs ? ' (' + d.fs + ')' : '')) + '\n' : '') +
+                    'Size: ' + sizeText(d.total_kb) + '\n' +
+                    'Used: ' + sizeText(d.used_kb) + ' (' + diskPct + '%)\n' +
+                    'Available: ' + sizeText(d.free_kb) + '\n' +
+                    'Mounted on: /opt" data-tooltip-pos="below"';
             }
 
             // CPU: prefer /proc/stat delta (cpu_pct) — actual utilization.
@@ -94,9 +108,9 @@ function fetchSystemInfo() {
             var diskClass = diskPct > 90 ? " ew-sysinfo__bar-fill--crit" : diskPct > 75 ? " ew-sysinfo__bar-fill--warn" : "";
 
             el.innerHTML =
-                '<span class="ew-sysinfo__item">' +
+                '<span class="ew-sysinfo__item" data-tooltip="Hostname: ' + EW.escapeHtml(data.hostname || "?") + '" data-tooltip-pos="below">' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.host + '</span>' +
-                    '<span class="ew-sysinfo__value">' + EW.escapeHtml(data.hostname || "router") + '</span>' +
+                    '<span class="ew-sysinfo__value ew-sysinfo__value--name">' + EW.escapeHtml(data.name || data.hostname || "router") + '</span>' +
                 '</span>' +
                 '<span class="ew-sysinfo__item">' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.up + '</span>' +
@@ -123,7 +137,7 @@ function fetchSystemInfo() {
                     '<span class="ew-sysinfo__bar"><span class="ew-sysinfo__bar-fill' + memClass + '" style="width:' + memPct + '%"></span></span>' +
                 '</span>' +
                 zramHtml +
-                '<span class="ew-sysinfo__item">' +
+                '<span class="ew-sysinfo__item"' + diskTip + '>' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.disk + '</span>' +
                     '<span class="ew-sysinfo__label">/opt</span>' +
                     '<span class="ew-sysinfo__value">' + diskPct + '%</span>' +

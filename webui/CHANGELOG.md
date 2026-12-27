@@ -7,6 +7,15 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-28
+
+### Changed
+- The header shows the router name set in the stock UI (or the model if there is none) instead of the hostname, for example `Home Hero 4G (KN-2310)`. The hostname is in the tooltip. `/api/system/info` has a new field `name`
+- The percent of `/opt` in the header is counted as in `df`, without the space reserved by the filesystem: it may be a few points higher than before
+
+### Added
+- Tooltip on `/opt` in the header, like `df -h`: filesystem, size, used, available. `disk_opt` in `/api/system/info` has new fields `device` and `fs`
+
 ## [0.50.1] - 2026-12-28
 
 ### Fixed

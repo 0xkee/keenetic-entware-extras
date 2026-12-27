@@ -130,7 +130,7 @@ Every request needs a session of the stock UI: `lua/auth-guard.lua` passes the b
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/system/info` | System info (hostname, uptime, RAM, disk) |
+| GET | `/api/system/info` | System info (name from the stock UI, hostname, uptime, RAM, disk) |
 | GET | `/api/system/zones` | Geo-zone list for dropdown (TTL 1h) |
 | GET | `/api/system/dns-providers` | DNS providers for config editor (TTL 1h) |
 | GET | `/api/geo-split/status` | geo-split status |
@@ -191,7 +191,7 @@ Rate-limited: 1 request/sec per IP (nginx `limit_req`).
 
 **system/info:**
 ```json
-{"ok":true,"hostname":"Keenetic","uptime":"5d 3h 12m","memory":{"total_kb":262144,"available_kb":180000},"disk_opt":{"total_kb":7654321,"used_kb":1234567,"free_kb":6419754}}
+{"ok":true,"name":"Home Hero 4G (KN-2310)","hostname":"Keenetic-1234","uptime":"5d 3h 12m","memory":{"total_kb":262144,"available_kb":180000},"disk_opt":{"total_kb":7654321,"used_kb":1234567,"free_kb":6419754,"device":"/dev/sda1","fs":"ext4"}}
 ```
 
 **status endpoints:** direct JSON from `status.sh --json`:

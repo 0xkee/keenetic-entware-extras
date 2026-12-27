@@ -441,7 +441,25 @@ write_health() {
 # ── New default settings (*-opkg), like etc-update in Gentoo ─────────────────
 
 # opkg keeps a changed settings file and puts the new default next to it
-find_configs() { find /opt/etc "$BASE" -type f -name '*-opkg' 2>/dev/null | sed 's/-opkg$//' | sort; }
+all_configs() { find /opt/etc "$BASE" -type f -name '*-opkg' 2>/dev/null | sed 's/-opkg$//' | sort; }
+
+# False if FILE-opkg was left by another version of the package: opkg does not
+# remove it when it can replace FILE itself. For each installed package opkg
+# records the checksum of the default file; no record: nothing to compare with.
+config_is_new() {
+  local sums
+  sums="$(awk -v f="$1" '
+    /^Status:/ { on = / installed$/ } /^[^ ]/ { list = /^Conffiles:/ }
+    on && list && $1 == f && length($2) == 64 { print $2 }' "$OPKG_DB")"
+  [ -z "$sums" ] || printf '%s\n' "$sums" | grep -qxF "$(sha256sum "$1-opkg" | cut -d' ' -f1)"
+}
+
+find_configs() {
+  local file
+  all_configs | while IFS= read -r file; do
+    if config_is_new "$file"; then printf '%s\n' "$file"; fi
+  done
+}
 
 # List for status.sh: file <tab> lines added <tab> lines removed by the new one
 write_configs() {
@@ -1013,7 +1031,7 @@ do_rollback() {
   # The restored crontab has no timer yet
   arm_timer || true
   # New default settings of the versions that are gone
-  find_configs | while read -r name; do
+  all_configs | while read -r name; do
     if [ ! -e "$TXN/conf$name-opkg" ]; then rm -f "$name-opkg"; fi
   done
   names="$(cut -f1 "$TXN/plan" | tr '\n' ' ')"

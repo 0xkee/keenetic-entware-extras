@@ -218,6 +218,17 @@ assert_eq 'merge: replace only' 'one TWO three mine' "$(config_merged "$TMP/c" 2
 assert_eq 'merge: everything = new file' "$(cat "$TMP/c-opkg")" "$(config_merged "$TMP/c" 1,2,3)"
 assert_eq 'merge: nothing = my file' "$(cat "$TMP/c")" "$(config_merged "$TMP/c" 9)"
 
+# Only the default of the installed version is new
+sum=$(sha256sum "$TMP/c-opkg" | cut -d' ' -f1); other=$(printf '%064d' 0)
+fresh() { if config_is_new "$TMP/c"; then echo new; else echo old; fi; }
+db() { printf 'Package: a\nStatus: install user %s\nConffiles:\n %s %s\nInstalled-Time: 1\n' "$1" "$TMP/c" "$2"; }
+OPKG_DB="$TMP/db"
+db installed "$sum" > "$OPKG_DB"; assert_eq 'configs: default of the installed version' new "$(fresh)"
+db installed "$other" > "$OPKG_DB"; assert_eq 'configs: left by another version' old "$(fresh)"
+{ db installed "$other"; echo; db not-installed "$sum"; } > "$OPKG_DB"
+assert_eq 'configs: a version that is not installed does not count' old "$(fresh)"
+: > "$OPKG_DB"; assert_eq 'configs: no record, show it' new "$(fresh)"
+
 # shellcheck disable=SC2034  # used by trim_log
 LOG_KEEP_LINES=10 LOG_FILE="$TMP/trim.log"
 seq 11 > "$LOG_FILE"; trim_log

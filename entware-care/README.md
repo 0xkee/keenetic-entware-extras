@@ -148,7 +148,7 @@ update. If an update breaks something from this list, it is not noticed.
 ## New default settings
 
 When you have changed a settings file, opkg keeps yours and saves the new
-default next to it as `*-opkg`. To go through them (like `etc-update` in Gentoo):
+default next to it as `*-opkg`. Files left by other versions are not shown. To go through them (like `etc-update` in Gentoo):
 
 ```sh
 entware-care configs                       # one by one, with questions

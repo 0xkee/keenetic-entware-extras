@@ -7,6 +7,11 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
+### Fixed
+- New default settings: a `*-opkg` file left by an older version of the package was offered as new, and choosing it could break the service. Now only the default of the installed version is offered
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

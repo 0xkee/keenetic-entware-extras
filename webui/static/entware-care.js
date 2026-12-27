@@ -541,10 +541,6 @@ function _careConfigReview(busy) {
     var total = cfg.changes.length, count = 0, removed = 0;
     var html = '<div class="ew-care-confirm"><div class="ew-care-note">' +
         (total > 1 ? 'The files differ in ' + total + ' places. Choose which version to keep in each.' : 'The files differ in one place. Choose which version to keep.') + '</div>';
-    if (total > 1) {
-        html += '<div class="ew-care-actions">' + _careBtn('cfg-all:current', 'All current', { disabled: off }) +
-            _careBtn('cfg-all:new', 'All new', { disabled: off }) + '</div>';
-    }
     cfg.changes.forEach(function(ch) {
         var isNew = !!cfg.picked[ch.id];
         html += '<div class="ew-care-change" role="radiogroup" aria-label="Line ' + ch.line + '"><div class="ew-care-note">Line ' + ch.line + '</div>' +
@@ -558,7 +554,9 @@ function _careConfigReview(busy) {
             ' of your file will be replaced or removed. To keep your own settings, choose Current.</div>';
     }
     var label = !count ? 'Keep current file' : (count === total ? 'Use new file' : 'Save: ' + (total - count) + ' current, ' + count + ' new');
+    // The save button is last: its text changes, and the others must not move
     return html + '<div class="ew-care-actions">' +
+        (total > 1 ? _careBtn('cfg-all:current', 'All current', { disabled: off }) + _careBtn('cfg-all:new', 'All new', { disabled: off }) : '') +
         _careBtn(count ? 'cfg-merge' : 'cfg-keep', label, { primary: true, disabled: off }) + '</div></div>';
 }
 

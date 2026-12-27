@@ -7,6 +7,11 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-28
+
+### Changed
+- New default settings: **All current** and **All new** are at the bottom, next to the save button
+
 ## [0.51.0] - 2026-12-28
 
 ### Changed

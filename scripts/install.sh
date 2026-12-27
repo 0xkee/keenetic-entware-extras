@@ -46,6 +46,9 @@ confirm() {
     return 1
 }
 
+RETRY_DELAY=3  # seconds before the second download
+WEBUI_LISTEN="/opt/keenetic-entware-extras/webui/config/listen.conf"  # written by webui
+
 # ── Counters ─────────────────────────────────────────────────────
 INSTALLED=0
 UPGRADED=0
@@ -498,6 +501,21 @@ update_index() {
 }
 
 # ── Package installation ────────────────────────────────────────
+# Run opkg, show its output and keep it in $_tmp.
+# A failed download is tried once more: such failures are usually short.
+run_opkg() {
+    opkg "$@" 2>&1 | tee "$_tmp" | indent
+    grep -qE "Failed to download|(size|sha256sum) mismatch" "$_tmp" 2>/dev/null || return 0
+    echo "  🔁 Download failed, trying once more..."
+    sleep "$RETRY_DELAY"
+    opkg "$@" 2>&1 | tee "$_tmp" | indent
+}
+
+# First error opkg has reported in $_tmp, without the function name
+opkg_error() {
+    sed -n '/^Collected errors/,$s/^ \* \([a-z_0-9]*: \)\{0,1\}//p' "$_tmp" 2>/dev/null | head -n 1
+}
+
 install_pkg() {
     pkg="$1"
     _tmp="/tmp/kee-install-$$-${pkg}"
@@ -510,9 +528,9 @@ install_pkg() {
 
     if $FORCE; then
         echo "  📦 $pkg (--force-reinstall)"
-        opkg install --force-reinstall "$pkg" 2>&1 | tee "$_tmp" | indent
+        run_opkg install --force-reinstall "$pkg"
         if grep -q "Collected errors" "$_tmp" 2>/dev/null; then
-            echo "  ❌ $pkg — reinstall failed"
+            echo "  ❌ $pkg — reinstall failed: $(opkg_error)"
             FAILED=$((FAILED + 1)); rm -f "$_tmp"; return 1
         fi
         rm -f "$_tmp"
@@ -524,9 +542,9 @@ install_pkg() {
     # Use 'upgrade' for already-installed packages (also upgrades dependencies
     # like geo-split-data); use 'install' for fresh installs
     if pkg_installed_ver "$pkg" | grep -q .; then
-        opkg upgrade "$pkg" 2>&1 | tee "$_tmp" | indent
+        run_opkg upgrade "$pkg"
     else
-        opkg install "$pkg" 2>&1 | tee "$_tmp" | indent
+        run_opkg install "$pkg"
     fi
 
     if grep -q "Collected errors" "$_tmp" 2>/dev/null; then
@@ -536,7 +554,7 @@ install_pkg() {
             echo "  ⚠️  $pkg — installed with warnings"
             INSTALLED=$((INSTALLED + 1)); rm -f "$_tmp"; return 0
         fi
-        echo "  ❌ $pkg — install failed"
+        echo "  ❌ $pkg — install failed: $(opkg_error)"
         FAILED=$((FAILED + 1)); rm -f "$_tmp"; return 1
     fi
 
@@ -959,6 +977,11 @@ parse_choice() {
 }
 
 # ── Summary ──────────────────────────────────────────────────────
+# LAN address of the web UI, empty if it is not installed
+webui_addr() {
+    sed -n 's/^listen  *\([0-9.]*:[0-9]*\);.*/\1/p' "$WEBUI_LISTEN" 2>/dev/null | head -n 1
+}
+
 show_summary() {
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -971,6 +994,13 @@ show_summary() {
     echo "📊 Done: ${parts:-nothing to do}"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""
+    if [ "$FAILED" -gt 0 ]; then
+        echo "  Something failed, see ❌ above. Run the installer again to retry."
+    fi
+    _ui_addr=$(webui_addr)
+    if [ -n "$_ui_addr" ]; then
+        echo "  Web UI: http://${_ui_addr}/custom/"
+    fi
     echo "  Run kee-status to check service status."
     echo "  Docs: https://github.com/0xkee/keenetic-entware-extras"
     echo ""

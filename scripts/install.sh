@@ -847,13 +847,13 @@ show_menu() {
     echo ""
     # Only the options that have something to do; A without new packages equals P
     if [ "$_menu_upgr_count" -gt 0 ]; then
-        echo "  P)  Update installed packages (${_menu_upgr_count})"
+        echo "  P)  Update installed Extras packages (${_menu_upgr_count})"
     fi
     if [ "$_menu_new_count" -gt 0 ]; then
         if [ "$_menu_upgr_count" -gt 0 ]; then
-            echo "  A)  Update and install all packages (${_menu_upgr_count} + ${_menu_new_count} new)"
+            echo "  A)  Update and install all Extras packages (${_menu_upgr_count} + ${_menu_new_count} new)"
         else
-            echo "  A)  Install all packages (${_menu_new_count})"
+            echo "  A)  Install all Extras packages (${_menu_new_count})"
         fi
     fi
     if [ "$_sys_upgr_count" -gt 0 ]; then
@@ -865,10 +865,10 @@ show_menu() {
         pkg_not_in_channel "$_fp" || _force_count=$((_force_count + 1))
     done
     if [ "$_force_count" -gt 0 ]; then
-        echo "  F)  Force reinstall installed packages (${_force_count})"
+        echo "  F)  Force reinstall installed Extras packages (${_force_count})"
     fi
     echo "  C)  Change channel (stable/dev)"
-    echo "  U)  Uninstall all packages ($(removable_pkgs | wc -l | tr -d ' '))"
+    echo "  U)  Uninstall all Extras packages ($(removable_pkgs | wc -l | tr -d ' '))"
     echo "  Q)  Quit"
     echo ""
 }

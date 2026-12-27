@@ -8,7 +8,7 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Added
-- `scripts/install.sh`: the menu items A, F and U show how many packages they install, reinstall or remove, as P and S already did
+- `scripts/install.sh`: the menu items A, F and U show how many packages they install, reinstall or remove, as P and S already did. The items P, A, F and U say "Extras packages": Entware system packages are updated only by S
 - `scripts/install.sh`: after a change of the channel, `entware-care` (if installed) refreshes its list of updates
 
 ### Fixed

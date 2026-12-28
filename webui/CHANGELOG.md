@@ -7,6 +7,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-28
+
+### Changed
+- Entware Extras in the stock menu has its own icon, two layers, instead of the gear that Management has. In the collapsed menu, where there are only icons, the two could not be told apart
+
+### Fixed
+- The `Background` field of Geo-Split and the browser tab title of the 502 page were not translated
+
 ## [0.52.0] - 2026-12-28
 
 ### Added

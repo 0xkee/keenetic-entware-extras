@@ -349,15 +349,17 @@
         var section = document.createElement('div');
         section.className = 'menu__group entware-menu-section';
 
-        // Group header — stock classes: menu__header menu-subtitle
+        // Group header — stock classes: menu__header menu-subtitle.
+        // Own icon (two layers: packages on top of the firmware), not the stock
+        // gear: "Management" has it, and the collapsed menu shows only icons.
         var header = document.createElement('div');
         header.setAttribute('role', 'menuitem');
         header.tabIndex = 0;
         header.className = 'menu__header menu-subtitle';
         header.innerHTML =
             '<ndw-svg-icon class="menu-subtitle__icon">' +
-                '<svg class="ndw-svg-icon svg-settings-dims" style="width:100%;height:100%;fill:currentColor;">' +
-                    '<use href="./assets/sprite/sprite.svg#settings"></use>' +
+                '<svg class="ndw-svg-icon" viewBox="0 0 24 24" style="width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;">' +
+                    '<path d="M12 1.8L22.4 7.6 12 13.4 1.6 7.6zM1.6 15.4L12 21.2 22.4 15.4"></path>' +
                 '</svg>' +
             '</ndw-svg-icon>' +
             '<div class="menu-subtitle__label">' +

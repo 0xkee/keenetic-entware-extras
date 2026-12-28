@@ -17,7 +17,7 @@ html, body {
  * for the first moment, until app.js finds the stock CSS of this firmware */
 html.light {
     --stroke: #bdb7b7; --table-border: #ebebeb;
-    --background: #fff; --dashboard-background: #edeef0; --dashboard-card-border: transparent;
+    --background: #fff;
     --primary-text: #000; --text-gray: #6e6e6e;
     --primary-color-disabled: #c1dded; --indicator-online: #03b25a; --status-caution-text: #e8951a;
     --toggle-button-text: #000; --toggle-button-default-border: #ebebeb;
@@ -25,7 +25,7 @@ html.light {
 /* Firefox */
 * {
     scrollbar-width: thin;
-    scrollbar-color: var(--stroke, #4d545f) var(--dashboard-background, #1b2434);
+    scrollbar-color: var(--stroke, #4d545f) var(--background, #1b2434);
 }
 /* WebKit (Chrome, Safari, WebView) */
 ::-webkit-scrollbar {
@@ -33,7 +33,7 @@ html.light {
     height: 6px;
 }
 ::-webkit-scrollbar-track {
-    background: var(--dashboard-background, #1b2434);
+    background: var(--background, #1b2434);
 }
 ::-webkit-scrollbar-thumb {
     background: var(--stroke, #4d545f);
@@ -46,7 +46,7 @@ html.light {
 body {
     font-family: 'Roboto', sans-serif;
     margin: 0; padding: 0;
-    background: var(--dashboard-background, #1b2434);
+    background: var(--background, #1b2434);
     color: var(--primary-text, #c2c2c2);
     min-height: 100vh;
     background-image: radial-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px);
@@ -128,7 +128,7 @@ body {
 
 /* ── Dashboard card ───────────────────────────────────────────────── */
 .dashboard-card {
-    border: 1px solid var(--dashboard-card-border, #4d545f);
+    border: 1px solid var(--ew-card-border, var(--dashboard-card-border, #4d545f));
     border-radius: 8px;
     background: var(--background, #1b2434);
     padding: 24px;

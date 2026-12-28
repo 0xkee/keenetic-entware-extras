@@ -16,6 +16,8 @@
     --ew-faint: rgba(148, 155, 159, 0.5);
 }
 .light {
+    /* Stock cards have no border: they are on the gray dashboard. Our page is white, as other stock pages */
+    --ew-card-border: #ebebeb;
     --ew-surface: #fafafa;
     --ew-input: #fff;
     --ew-muted: #6e6e6e;

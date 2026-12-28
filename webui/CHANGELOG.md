@@ -7,6 +7,11 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.53.1] - 2026-12-28
+
+### Fixed
+- Light theme: the page is white, as the stock pages, and cards have a thin border. It was gray, which the stock uses only on its dashboard
+
 ## [0.53.0] - 2026-12-28
 
 ### Added

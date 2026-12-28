@@ -1,6 +1,6 @@
 // inject-dashboard.js — Dashboard card service rows, status parsing, and polling
 // for stock Keenetic pages. Attached to EW._dash namespace.
-// Depends on: shared.js (EW), detail-render.js (EW.renderRulesDetail, EW.renderDnsTests)
+// Depends on: i18n.js, shared.js (EW), detail-render.js (EW.renderRulesDetail, EW.renderDnsTests)
 (function() {
     'use strict';
     try {
@@ -43,6 +43,11 @@
         _geoPoller = opts.geoPoller;
         _togglePoller = opts.togglePoller;
         _showInContent = opts.showInContent;
+    }
+
+    /** Upper case by the rules of the UI language (Turkish: i -> \u0130). */
+    function _upper(text) {
+        return text.toLocaleUpperCase(EW_I18N.lang());
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -117,11 +122,11 @@
 
         var desc = document.createElement('div');
         desc.className = 'ew-dash-desc';
-        desc.textContent = svc.desc || '';
+        desc.textContent = svc.desc ? EW.t(svc.desc) : '';
 
         var chip = document.createElement('div');
-        chip.className = 'ew-chip ew-chip--stopped';
-        chip.innerHTML = '<span class="ew-chip__dot"></span> LOADING\u2026';
+        chip.className = 'ew-chip ew-chip--stopped ew-chip--loading';   // --loading: no data yet
+        chip.innerHTML = '<span class="ew-chip__dot"></span> ' + _upper(EW.th('Loading\u2026'));
 
         info.appendChild(title);
         info.appendChild(desc);
@@ -130,7 +135,7 @@
         // Expand button (4-square grid icon)
         var expandBtn = document.createElement('button');
         expandBtn.className = 'ew-expand-btn';
-        expandBtn.title = 'Details';
+        expandBtn.title = EW.t('Details');
         expandBtn.innerHTML =
             '<svg viewBox="0 0 20 20">' +
             '<rect x="2" y="2" width="6" height="6" rx="1" stroke-width="1.5"/>' +
@@ -234,9 +239,9 @@
         if (data.running && typeof data.enabled === 'boolean' && !data.enabled) {
             state = 'stopped';
         }
-        var text = data.running ? 'RUNNING' : 'STOPPED';
+        var text = _upper(data.running ? EW.t('Running') : EW.t('Stopped'));
         if (data.running && typeof data.enabled === 'boolean' && !data.enabled) {
-            text = 'DISABLED';
+            text = _upper(EW.t('Disabled'));
         }
         if (data.running && !(typeof data.enabled === 'boolean' && !data.enabled) && data.details && data.details.uptime) {
             text += ' ' + EW.formatUptimeStock(data.details.uptime);
@@ -265,7 +270,7 @@
             var valStyle = EW.detailValueStyle(e);
             var updateBtn = EW.renderUpdateBtn(e);
             var dataAttr = e.freshnessKey ? ' data-freshness-key="' + e.freshnessKey + '"' : '';
-            html += '<div class="ew-detail-item">' +
+            html += '<div class="ew-detail-item" data-key="' + EW.escapeHtml(e.key) + '">' +
                 '<div class="ew-detail-label">' + EW.escapeHtml(e.label) + '</div>' +
                 '<div class="ew-detail-value"' + valStyle + dataAttr + '>' + valHtml + updateBtn + '</div></div>';
         }
@@ -378,9 +383,9 @@
                     // Stale-while-revalidate: don't overwrite chip if it already has real data.
                     // Only show "stale" if chip is still in initial LOADING state.
                     var chip = document.querySelector('#ew-dash-' + svc.id + ' .ew-chip');
-                    if (chip && chip.textContent.indexOf('LOADING') !== -1) {
+                    if (chip && chip.classList.contains('ew-chip--loading')) {
                         chip.className = 'ew-chip ew-chip--stale';
-                        chip.innerHTML = '<span class="ew-chip__dot"></span> NO DATA';
+                        chip.innerHTML = '<span class="ew-chip__dot"></span> ' + _upper(EW.th('No data'));
                     }
                     // Remove shimmer on error (first load failed)
                     var content = document.getElementById('entware-dash-content');
@@ -430,6 +435,7 @@
 
     EW._dash = {
         init: init,
+        upper: _upper,
         TOGGLE_FAST_POLL: TOGGLE_FAST_POLL,
         buildServiceRow: buildServiceRow,
         buildEntwareDashboardContent: buildEntwareDashboardContent,

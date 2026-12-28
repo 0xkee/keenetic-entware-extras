@@ -19,8 +19,8 @@ const pageGlobals = Object.fromEntries(
 export default [
   js.configs.recommended,
   {
-    files: ['webui/static/*.js'],
-    languageOptions: { sourceType: 'script', globals: { ...globals.browser, EW: 'readonly' } },
+    files: ['webui/static/*.js', 'webui/static/lang/*.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.browser, EW: 'readonly', EW_I18N: 'readonly' } },
     rules: {
       // Top-level names may be used by another file, so only local ones are checked
       'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }],

@@ -381,8 +381,10 @@ body {
     padding: 16px 24px;
     border-top: 1px solid var(--dashboard-card-border, rgba(77,84,95,0.5));
     flex-shrink: 0;
+    flex-wrap: wrap;
 }
 .ew-modal__footer-spacer { flex: 1; }
+.ew-modal__footer > .ndw-button { flex: none; }
 .ew-modal__status {
     font-size: 13px; margin-right: auto;
     color: var(--text-gray, #949b9f);
@@ -885,7 +887,9 @@ body {
 .ew-care-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ew-care-note { color: var(--text-gray, #949b9f); font-size: 13px; line-height: 20px; }
 .ew-care-group { border-top: 1px solid var(--stroke, #4d545f); padding-top: 16px; }
-.ew-care-group__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ew-care-group__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.ew-care-group__head > div { flex: 1 1 8rem; min-width: 0; }
+.ew-care-group__head > .ndw-button { flex: none; }
 .ew-care-ahead { margin-top: 12px; }
 .ew-care-group__title { font-size: 15px; font-weight: 500; line-height: 22px; }
 .ew-care-list, .ew-care-health, .ew-care-steps { list-style: none; margin: 0; padding: 0; }

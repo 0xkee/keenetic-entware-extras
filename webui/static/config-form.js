@@ -4,6 +4,13 @@
 // Used by: config-editor.js (loadConfigModal calls renderModalForm).
 "use strict";
 
+/** Options from config-schemas.js with translated texts. */
+function _trOptions(list) {
+    return (list || []).map(function(o) {
+        return { value: o.value, label: EW.t(o.label), danger: o.danger && EW.t(o.danger) };
+    });
+}
+
 /**
  * Render a unified dropdown component (single-select or multi-select).
  * Handles search bar, grouped options, pre-items with dot indicators.
@@ -26,7 +33,7 @@ function renderDropdown(opts) {
     var selected = opts.selected || (isMulti ? [] : '');
     var selArray = isMulti ? (Array.isArray(selected) ? selected : String(selected).split(/\s+/).filter(Boolean)) : [];
     var selVal = isMulti ? '' : String(selected);
-    var displayText = opts.displayText || (isMulti ? (selArray.length ? selArray.join(', ') : 'None') : selVal);
+    var displayText = opts.displayText || (isMulti ? (selArray.length ? selArray.join(', ') : EW.t('None')) : selVal);
 
     var html = '';
     // Container
@@ -43,7 +50,7 @@ function renderDropdown(opts) {
     // Panel
     html += '<div class="ew-modal__iface-select-panel ew-hidden">';
     // Search bar (always present)
-    html += '<div class="ew-modal__iface-filter-wrap"><input type="text" class="ew-modal__iface-filter" placeholder="Search..." autocomplete="off"><span class="ew-modal__iface-filter-count"></span></div>';
+    html += '<div class="ew-modal__iface-filter-wrap"><input type="text" class="ew-modal__iface-filter" placeholder="' + EW.th('Search\u2026') + '" autocomplete="off"><span class="ew-modal__iface-filter-count"></span></div>';
 
     // Pre-items (special options with dot indicators, e.g. "Default route", "All VPNs")
     if (opts.preItems) {
@@ -144,7 +151,7 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
         // Help icon (?) with CSS tooltip — rendered inline right after label
         var helpHtml = '';
         if (field.desc) {
-            helpHtml = '<span class="ew-modal__help" data-tooltip="' + EW.escapeHtml(field.desc) + '">?</span>';
+            helpHtml = '<span class="ew-modal__help" data-tooltip="' + EW.th(field.desc) + '">?</span>';
         }
 
         if (field.type === 'toggle') {
@@ -156,18 +163,18 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
             html += '<label class="ew-toggle ew-modal__toggle">' +
                 '<input type="checkbox" id="' + toggleId + '" data-config-key="' + field.key + '" data-on-val="' + EW.escapeHtml(field.on || 'yes') + '"' + checked + '>' +
                 '<span class="ew-toggle__bar"></span></label>';
-            html += '<label class="ew-modal__label ew-modal__label--clickable" for="' + toggleId + '">' + EW.escapeHtml(field.label) + '</label>';
+            html += '<label class="ew-modal__label ew-modal__label--clickable" for="' + toggleId + '">' + EW.th(field.label) + '</label>';
             html += helpHtml;
-            html += '<button class="ew-modal__reset' + (isDefault ? ' ew-modal__reset--default' : '') + '" data-reset-key="' + field.key + '" data-reset-val="' + EW.escapeHtml(String(defVal)) + '" data-tooltip="Reset to default:\n' + EW.escapeHtml(String(defVal)) + '">' +
+            html += '<button class="ew-modal__reset' + (isDefault ? ' ew-modal__reset--default' : '') + '" data-reset-key="' + field.key + '" data-reset-val="' + EW.escapeHtml(String(defVal)) + '" data-tooltip="' + EW.th('Reset to default:') + '\n' + EW.escapeHtml(String(defVal)) + '">' +
                 '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05 1.04-6.83 2.73L3 8v8h8l-2.81-2.81C9.59 11.82 10.96 11 12.5 11c2.76 0 5.07 1.75 5.94 4.2l2.37-.78C19.63 10.96 16.35 8 12.5 8z"/></svg>' +
                 '</button>';
             html += '</div>';
         } else {
             // Other fields: [header with label + help + reset] then input below
             html += '<div class="ew-modal__field-header">';
-            html += '<label class="ew-modal__label">' + EW.escapeHtml(field.label) + '</label>';
+            html += '<label class="ew-modal__label">' + EW.th(field.label) + '</label>';
             html += helpHtml;
-            html += '<button class="ew-modal__reset' + (isDefault ? ' ew-modal__reset--default' : '') + '" data-reset-key="' + field.key + '" data-reset-val="' + EW.escapeHtml(String(defVal)) + '" data-tooltip="Reset to default:\n' + EW.escapeHtml(String(defVal)) + '">' +
+            html += '<button class="ew-modal__reset' + (isDefault ? ' ew-modal__reset--default' : '') + '" data-reset-key="' + field.key + '" data-reset-val="' + EW.escapeHtml(String(defVal)) + '" data-tooltip="' + EW.th('Reset to default:') + '\n' + EW.escapeHtml(String(defVal)) + '">' +
                 '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05 1.04-6.83 2.73L3 8v8h8l-2.81-2.81C9.59 11.82 10.96 11 12.5 11c2.76 0 5.07 1.75 5.94 4.2l2.37-.78C19.63 10.96 16.35 8 12.5 8z"/></svg>' +
                 '</button>';
             html += '</div>';
@@ -185,7 +192,7 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
                 'value="' + EW.escapeHtml(String(val)) + '">';
         } else if (field.type === 'radio_text') {
             // Radio presets + custom text input
-            var presets = field.presets || [];
+            var presets = _trOptions(field.presets);
             var isPreset = false;
             html += '<div class="ew-modal__radio-text" data-config-key="' + field.key + '">';
             for (var p = 0; p < presets.length; p++) {
@@ -202,14 +209,15 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
             html += '<label class="ew-modal__radio-item ew-modal__radio-item--custom">' +
                 '<input type="radio" name="rt-' + field.key + '" value="__custom__"' + customChecked + '>' +
                 '<span class="ew-modal__radio-label">IP:</span>' +
-                '<input type="text" class="ew-modal__radio-input" placeholder="e.g. 176.65.44.1" value="' + customVal + '"' + (isPreset ? ' disabled' : '') + '>' +
+                '<input type="text" class="ew-modal__radio-input" placeholder="' + EW.th('e.g. {example}', { example: '176.65.44.1' }) + '" value="' + customVal + '"' + (isPreset ? ' disabled' : '') + '>' +
                 '</label>';
             html += '</div>';
         } else if (field.type === 'select') {
             // Single-select dropdown (radio buttons)
+            var selOptions = _trOptions(field.options);
             var selDisplayText = String(val);
-            for (var sd = 0; sd < field.options.length; sd++) {
-                if (field.options[sd].value === String(val)) { selDisplayText = field.options[sd].label; break; }
+            for (var sd = 0; sd < selOptions.length; sd++) {
+                if (selOptions[sd].value === String(val)) { selDisplayText = selOptions[sd].label; break; }
             }
             html += renderDropdown({
                 mode: 'single',
@@ -217,10 +225,10 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
                 displayText: selDisplayText,
                 radioName: 'sel-' + field.key,
                 selected: String(val),
-                options: field.options
+                options: selOptions
             });
             // Shown by CSS while the dangerous option is selected (one per field)
-            var risky = field.options.filter(function(o) { return o.danger; })[0];
+            var risky = selOptions.filter(function(o) { return o.danger; })[0];
             if (risky) html += '<div class="ew-modal__danger">' + EW.escapeHtml(risky.danger) + '</div>';
         } else if (field.type === 'multi_select') {
             // Multi-select dropdown (checkboxes) with dynamic options from API
@@ -250,10 +258,10 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
             html += '<div class="ew-modal__zone-radio">';
             html += '<label class="ew-modal__radio-item' + (isZone ? ' ew-modal__radio-item--active' : '') + '">' +
                 '<input type="radio" name="' + zsRadioName + '" value="zone"' + (isZone ? ' checked' : '') + '>' +
-                '<span class="ew-modal__radio-label">Zone</span></label>';
+                '<span class="ew-modal__radio-label">' + EW.th('Zone') + '</span></label>';
             html += '<label class="ew-modal__radio-item' + (isUnion ? ' ew-modal__radio-item--active' : '') + '">' +
                 '<input type="radio" name="' + zsRadioName + '" value="union"' + (isUnion ? ' checked' : '') + '>' +
-                '<span class="ew-modal__radio-label">Union</span></label>';
+                '<span class="ew-modal__radio-label">' + EW.th('Union') + '</span></label>';
             html += '</div>';
 
             // Zone panel: multi-select countries
@@ -269,7 +277,7 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
 
             // Union panel: single-select grouped unions
             // Pre-compute display text for union
-            var unionDisplayText = 'None';
+            var unionDisplayText = EW.t('None');
             for (var ugi = 0; ugi < unions.length; ugi++) {
                 var uitems = unions[ugi].items || [];
                 for (var uii = 0; uii < uitems.length; uii++) {
@@ -292,6 +300,7 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
         } else if (field.type === 'iface_select') {
             // Interface selector (sorted: up first, then down, alphabetically)
             var isIfaceMulti = field.multi !== false;
+            var preItems = field.preItems ? _trOptions(field.preItems) : [{ value: isIfaceMulti ? 'default' : '', label: EW.t('Default route') }];
             var sortedIfaces = interfaces.slice().sort(function(a, b) {
                 if (a.up !== b.up) return a.up ? -1 : 1;
                 return (a.name || '').localeCompare(b.name || '');
@@ -304,14 +313,14 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
                 // Multi-select (checkboxes, space-separated values)
                 var selectedIfs = String(val).split(/\s+/).filter(function(s) { return s; });
                 var _preMap = {};
-                if (field.preItems) { for (var pi = 0; pi < field.preItems.length; pi++) _preMap[field.preItems[pi].value] = field.preItems[pi].label; }
-                var ifDisplayText = selectedIfs.length ? selectedIfs.map(function(n) { return _preMap[n] || EW.ifaceLabelFull(n); }).join(', ') : (field.preItems ? field.preItems[0].label : 'Default route');
+                for (var pi = 0; pi < preItems.length; pi++) _preMap[preItems[pi].value] = preItems[pi].label;
+                var ifDisplayText = selectedIfs.length ? selectedIfs.map(function(n) { return _preMap[n] || EW.ifaceLabelFull(n); }).join(', ') : preItems[0].label;
                 html += renderDropdown({
                     mode: 'multi',
                     configKey: field.key,
                     displayText: ifDisplayText,
                     selected: selectedIfs,
-                    preItems: field.preItems || [{ value: 'default', label: 'Default route' }],
+                    preItems: preItems,
                     options: ifaceOpts,
                     dots: true,
                     ifaces: sortedIfaces
@@ -319,13 +328,12 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
             } else {
                 // Single-select (radio buttons, one value)
                 var selIfVal = String(val);
-                var singlePreItems = field.preItems || [{ value: '', label: 'Default route' }];
                 var ifSingleDisplay = '';
-                for (var spi = 0; spi < singlePreItems.length; spi++) {
-                    if (singlePreItems[spi].value === selIfVal) { ifSingleDisplay = singlePreItems[spi].label; break; }
+                for (var spi = 0; spi < preItems.length; spi++) {
+                    if (preItems[spi].value === selIfVal) { ifSingleDisplay = preItems[spi].label; break; }
                 }
                 if (!ifSingleDisplay) {
-                    ifSingleDisplay = selIfVal ? EW.ifaceLabelFull(selIfVal) : singlePreItems[0].label;
+                    ifSingleDisplay = selIfVal ? EW.ifaceLabelFull(selIfVal) : preItems[0].label;
                 }
                 html += renderDropdown({
                     mode: 'single',
@@ -333,7 +341,7 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
                     displayText: ifSingleDisplay,
                     radioName: 'iface-' + field.key,
                     selected: selIfVal,
-                    preItems: singlePreItems,
+                    preItems: preItems,
                     options: ifaceOpts,
                     dots: true,
                     ifaces: sortedIfaces
@@ -342,7 +350,7 @@ function renderModalForm(body, svcId, schema, config, defaults, interfaces, zone
         }
 
         if (field.hint) {
-            html += '<span class="ew-modal__hint">' + EW.escapeHtml(field.hint) + '</span>';
+            html += '<span class="ew-modal__hint">' + EW.th(field.hint) + '</span>';
         }
         html += '</div>';
     }

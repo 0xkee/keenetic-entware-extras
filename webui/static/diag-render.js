@@ -10,6 +10,16 @@
 /** Threshold for switching from full diagram to batch table view. */
 var BATCH_THRESHOLD = 5;
 
+/** Names of verdicts for the user. "geo-split" is a name and stays. */
+function _verdictName(verdict) {
+    return { mixed: EW.t('mixed'), tunnel: EW.t('tunnel'), policy: EW.t('policy'), 'default': EW.t('default'), error: EW.t('error') }[verdict] || verdict;
+}
+
+/** Number with separators of the UI language. */
+function _num(n) {
+    return (n || 0).toLocaleString(EW_I18N.lang());
+}
+
 // ── Result Rendering ─────────────────────────────────────────────────────────
 
 /**
@@ -65,7 +75,7 @@ function _collectAllDevs(data) {
  */
 function _buildRouteSummary(data) {
     if (!data || data.ok === false) {
-        return '\u2717 error \u00b7 ' + (data && data.error ? data.error : 'unknown');
+        return '\u2717 ' + EW.t('error') + ' \u00b7 ' + (data && data.error ? data.error : EW.t('unknown'));
     }
     var parts = [];
 
@@ -75,7 +85,7 @@ function _buildRouteSummary(data) {
     } else {
         var ipCount = (data.dns && data.dns.ips) ? data.dns.ips.length : 0;
         if (ipCount > 1) {
-            parts.push(ipCount + ' IPs');
+            parts.push(EW.t('{n} IPs', { n: ipCount }));
         }
     }
 
@@ -84,13 +94,14 @@ function _buildRouteSummary(data) {
     } else {
         var route = (data.routes && data.routes[0]) ? data.routes[0] : null;
         if (route) {
-            var routePrefix = (data.verdict === 'geo-split') ? 'geo ' : ((data.verdict === 'tunnel') ? 'tunnel ' : '');
-            var tableInfo = route.match_type ? routePrefix + route.match_type + ' (table ' + (route.table || 'main') + ')' : 'table ' + (route.table || 'main');
+            var routePrefix = (data.verdict === 'geo-split') ? 'geo ' : ((data.verdict === 'tunnel') ? EW.t('tunnel') + ' ' : '');
+            var tableName = EW.t('table {name}', { name: route.table || 'main' });
+            var tableInfo = route.match_type ? routePrefix + route.match_type + ' (' + tableName + ')' : tableName;
             parts.push(tableInfo);
             parts.push(EW.ifaceLabelShort(route.dev || '?'));
         } else {
             var def = data.default_route || {};
-            parts.push('main table');
+            parts.push(EW.t('table {name}', { name: 'main' }));
             parts.push(EW.ifaceLabelShort(def.dev || '?'));
         }
     }
@@ -107,13 +118,13 @@ function _buildRouteSummary(data) {
  */
 function _buildDnsSummary(data) {
     if (!data || data.ok === false) {
-        return '\u2717 error \u00b7 ' + (data && data.error ? data.error : 'unknown');
+        return '\u2717 ' + EW.t('error') + ' \u00b7 ' + (data && data.error ? data.error : EW.t('unknown'));
     }
     var parts = [];
 
     // System DNS warning prefix
     if (data.dns_source === 'system') {
-        parts.push('\u26a0 system DNS :' + (data.dns_port || 53));
+        parts.push('\u26a0 ' + EW.t('system DNS') + ' :' + (data.dns_port || 53));
     }
 
     var result = data.result || {};
@@ -139,12 +150,12 @@ function _buildDnsSummary(data) {
         } else if (servers[0]) {
             viaText = servers[0];
         }
-        parts.push(upstream.providers.join(', ') + (viaText ? ' via ' + viaText : ''));
+        parts.push(upstream.providers.join(', ') + (viaText ? ' ' + EW.t('via {name}', { name: viaText }) : ''));
     }
 
     // IP at the end; append count in parentheses when >1 address resolved
     if (sIps.length > 1) {
-        parts.push(sIps[0] + ' (' + sIps.length + ' IPs)');
+        parts.push(sIps[0] + ' (' + EW.t('{n} IPs', { n: sIps.length }) + ')');
     } else if (sIps.length === 1) {
         parts.push(sIps[0]);
     }
@@ -164,10 +175,10 @@ function _buildRouteDetails(data) {
     // DNS section
     if (data.dns) {
         rows.push('<tr><th colspan="2">DNS</th></tr>');
-        if (data.dns.resolver) rows.push('<tr><td>Resolver</td><td>' + EW.escapeHtml(data.dns.resolver) + '</td></tr>');
-        if (data.dns.group) rows.push('<tr><td>Group</td><td>' + EW.escapeHtml(data.dns.group) + '</td></tr>');
-        if (data.dns.ips) rows.push('<tr><td>IPs</td><td>' + _multiLine(data.dns.ips.map(EW.escapeHtml)) + '</td></tr>');
-        if (data.dns.time_ms !== undefined) rows.push('<tr><td>Time</td><td>' + data.dns.time_ms + 'ms</td></tr>');
+        if (data.dns.resolver) rows.push('<tr><td>' + EW.th('Resolver') + '</td><td>' + EW.escapeHtml(data.dns.resolver) + '</td></tr>');
+        if (data.dns.group) rows.push('<tr><td>' + EW.th('Group') + '</td><td>' + EW.escapeHtml(data.dns.group) + '</td></tr>');
+        if (data.dns.ips) rows.push('<tr><td>' + EW.th('IPs') + '</td><td>' + _multiLine(data.dns.ips.map(EW.escapeHtml)) + '</td></tr>');
+        if (data.dns.time_ms !== undefined) rows.push('<tr><td>' + EW.th('Time') + '</td><td>' + data.dns.time_ms + ' ' + EW.th('ms') + '</td></tr>');
     }
 
     // CIDR Coverage section (only for CIDR input)
@@ -175,11 +186,11 @@ function _buildRouteDetails(data) {
         var cov = data.coverage;
         var pct = cov.geo_split_pct || 0;
         var barColor = pct === 100 ? '#4caf50' : (pct > 0 ? '#ff9800' : '#666');
-        rows.push('<tr><th colspan="2">CIDR Coverage (' + pct + '% geo-split)</th></tr>');
+        rows.push('<tr><th colspan="2">' + EW.th('CIDR Coverage') + ' (' + pct + '% geo-split)</th></tr>');
         rows.push('<tr><td colspan="2"><div style="background:#333;border-radius:3px;height:8px;overflow:hidden;margin:2px 0">' +
             '<div style="width:' + pct + '%;height:100%;background:' + barColor + '"></div></div>' +
             '<span style="font-size:11px;color:#aaa">' +
-            (cov.geo_split_ips || 0).toLocaleString() + ' / ' + (cov.total_ips || 0).toLocaleString() + ' IPs</span></td></tr>');
+            EW.th('{n} IPs', { n: _num(cov.geo_split_ips) + ' / ' + _num(cov.total_ips) }) + '</span></td></tr>');
         // Show top overlapping subnets (max 8, sorted by IP count desc)
         if (cov.overlaps && cov.overlaps.length > 0) {
             var sorted = cov.overlaps.slice().sort(function(a, b) { return (b.ips || 0) - (a.ips || 0); });
@@ -188,21 +199,21 @@ function _buildRouteDetails(data) {
                 var ov = sorted[ci];
                 var devL = ov.dev ? EW.ifaceLabelShort(ov.dev) : '?';
                 rows.push('<tr><td>' + EW.escapeHtml(ov.prefix) + '</td><td>' + EW.escapeHtml(devL) +
-                    ' <span style="color:#888">' + ov.table_name + ', ' + (ov.ips || 0).toLocaleString() + ' IPs</span></td></tr>');
+                    ' <span style="color:#888">' + ov.table_name + ', ' + EW.th('{n} IPs', { n: _num(ov.ips) }) + '</span></td></tr>');
             }
             if (sorted.length > show) {
-                rows.push('<tr><td colspan="2" style="color:#888;font-size:11px">+' + (sorted.length - show) + ' more subnets</td></tr>');
+                rows.push('<tr><td colspan="2" style="color:#888;font-size:11px">' + EW.th('+{n} more', { n: sorted.length - show }) + '</td></tr>');
             }
         }
     }
 
     // All routes per IP (expanded table)
     if (data.routes && data.routes.length > 0) {
-        var routeLabel = (data.input_type === 'cidr') ? 'Sampled Routes' : 'Routes per IP';
+        var routeLabel = (data.input_type === 'cidr') ? EW.th('Sampled Routes') : EW.th('Routes per IP');
         rows.push('<tr><th colspan="2">' + routeLabel + ' (' + data.routes.length + ')</th></tr>');
         for (var i = 0; i < data.routes.length; i++) {
             var r = data.routes[i];
-            var verdictBadge = r.verdict ? ' <span class="rc-verdict-badge rc-verdict-badge--' + EW.escapeHtml(r.verdict) + '">' + EW.escapeHtml(r.verdict) + '</span>' : '';
+            var verdictBadge = r.verdict ? ' <span class="rc-verdict-badge rc-verdict-badge--' + EW.escapeHtml(r.verdict) + '">' + EW.escapeHtml(_verdictName(r.verdict)) + '</span>' : '';
             var devLabel = r.dev ? EW.ifaceLabelShort(r.dev) : '?';
             var prefix = (r.match_prefix && r.match_prefix !== 'default') ? ' [' + r.match_prefix + ']' : '';
             rows.push('<tr class="rc-route-row rc-route-row--' + EW.escapeHtml(r.verdict || 'default') + '"><td>' + EW.escapeHtml(r.ip) + '</td><td>' + EW.escapeHtml(devLabel) + prefix + verdictBadge + '</td></tr>');
@@ -230,19 +241,19 @@ function _buildRouteDetails(data) {
     }
     var devKeys = Object.keys(routeDevs);
     if (devKeys.length > 0) {
-        rows.push('<tr><th colspan="2">Route Devices</th></tr>');
+        rows.push('<tr><th colspan="2">' + EW.th('Route Devices') + '</th></tr>');
         for (var di = 0; di < devKeys.length; di++) {
             var dk = devKeys[di];
             var info = routeDevs[dk];
-            var verdictLabel = info.verdict === 'geo-split' ? 'geo' : info.verdict;
-            var viaText = info.via ? ' via ' + info.via : '';
+            var verdictLabel = info.verdict === 'geo-split' ? 'geo' : _verdictName(info.verdict);
+            var viaText = info.via ? ' ' + EW.t('via {name}', { name: info.via }) : '';
             var tableText = info.table_name ? ' <span style="color:#888">\u00b7 ' + EW.escapeHtml(info.table_name) + '</span>' : '';
             rows.push('<tr><td>' + EW.escapeHtml(verdictLabel) + '</td><td>' + EW.escapeHtml(EW.ifaceLabelShort(dk)) + ' (' + EW.escapeHtml(dk) + ')' + EW.escapeHtml(viaText) + tableText + '</td></tr>');
         }
     } else if (data.default_route && data.default_route.dev) {
-        var defVia = data.default_route.via ? ' via ' + data.default_route.via : '';
-        rows.push('<tr><th colspan="2">Route Devices</th></tr>');
-        rows.push('<tr><td>default</td><td>' + EW.escapeHtml(EW.ifaceLabelShort(data.default_route.dev)) + ' (' + EW.escapeHtml(data.default_route.dev) + ')' + EW.escapeHtml(defVia) + '</td></tr>');
+        var defVia = data.default_route.via ? ' ' + EW.t('via {name}', { name: data.default_route.via }) : '';
+        rows.push('<tr><th colspan="2">' + EW.th('Route Devices') + '</th></tr>');
+        rows.push('<tr><td>' + EW.th('default') + '</td><td>' + EW.escapeHtml(EW.ifaceLabelShort(data.default_route.dev)) + ' (' + EW.escapeHtml(data.default_route.dev) + ')' + EW.escapeHtml(defVia) + '</td></tr>');
     }
 
     if (rows.length === 0) return '';
@@ -260,23 +271,23 @@ function _buildDnsDetails(data) {
 
     // DNS source indicator
     if (data.dns_source) {
-        rows.push('<tr><th colspan="2">DNS Source</th></tr>');
+        rows.push('<tr><th colspan="2">' + EW.th('DNS Source') + '</th></tr>');
         var srcLabel = data.dns_source === 'system'
-            ? 'System DNS (:' + (data.dns_port || 53) + ') \u2014 zone routing not active'
+            ? EW.t('System DNS (:{port}) \u2014 zone routing not active', { port: data.dns_port || 53 })
             : 'SmartDNS (:' + (data.dns_port || 6053) + ')';
-        rows.push('<tr><td>Resolver</td><td>' + EW.escapeHtml(srcLabel) + '</td></tr>');
+        rows.push('<tr><td>' + EW.th('Resolver') + '</td><td>' + EW.escapeHtml(srcLabel) + '</td></tr>');
     }
 
     if (data.zone) {
-        rows.push('<tr><th colspan="2">Zone</th></tr>');
-        if (data.zone.group) rows.push('<tr><td>Group</td><td>' + EW.escapeHtml(data.zone.group) + '</td></tr>');
-        if (data.zone.match_rule) rows.push('<tr><td>Match rule</td><td>' + EW.escapeHtml(data.zone.match_rule) + '</td></tr>');
-        if (data.zone.match_type) rows.push('<tr><td>Match type</td><td>' + EW.escapeHtml(data.zone.match_type) + '</td></tr>');
+        rows.push('<tr><th colspan="2">' + EW.th('Zone') + '</th></tr>');
+        if (data.zone.group) rows.push('<tr><td>' + EW.th('Group') + '</td><td>' + EW.escapeHtml(data.zone.group) + '</td></tr>');
+        if (data.zone.match_rule) rows.push('<tr><td>' + EW.th('Match rule') + '</td><td>' + EW.escapeHtml(data.zone.match_rule) + '</td></tr>');
+        if (data.zone.match_type) rows.push('<tr><td>' + EW.th('Match type') + '</td><td>' + EW.escapeHtml(data.zone.match_type) + '</td></tr>');
     }
 
     if (data.upstream) {
-        rows.push('<tr><th colspan="2">Upstream</th></tr>');
-        if (data.upstream.providers) rows.push('<tr><td>Providers</td><td>' + _multiLine(data.upstream.providers.map(EW.escapeHtml)) + '</td></tr>');
+        rows.push('<tr><th colspan="2">' + EW.th('Upstream') + '</th></tr>');
+        if (data.upstream.providers) rows.push('<tr><td>' + EW.th('Providers') + '</td><td>' + _multiLine(data.upstream.providers.map(EW.escapeHtml)) + '</td></tr>');
         if (data.upstream.servers) {
             // Pair each server with its hostname (if available) on separate lines
             var srvLines = [];
@@ -286,7 +297,7 @@ function _buildDnsDetails(data) {
                 var hn = hostnames[si] ? EW.escapeHtml(hostnames[si]) : '';
                 srvLines.push(hn ? hn + ' (' + srv + ')' : srv);
             }
-            rows.push('<tr><td>Servers</td><td>' + _multiLine(srvLines) + '</td></tr>');
+            rows.push('<tr><td>' + EW.th('Servers') + '</td><td>' + _multiLine(srvLines) + '</td></tr>');
         }
         if (data.upstream.interface) {
             // Interface may be space-separated list; split and label each
@@ -297,18 +308,18 @@ function _buildDnsDetails(data) {
                     var label = EW.ifaceLabelShort(iif);
                     return (label !== iif) ? label + ' (' + iif + ')' : iif;
                 });
-                rows.push('<tr><td>Interface</td><td>' + _multiLine(ifParts.map(EW.escapeHtml)) + '</td></tr>');
+                rows.push('<tr><td>' + EW.th('Interface') + '</td><td>' + _multiLine(ifParts.map(EW.escapeHtml)) + '</td></tr>');
             } else if (data.upstream.interface.indexOf('direct') >= 0) {
-                rows.push('<tr><td>Interface</td><td>direct</td></tr>');
+                rows.push('<tr><td>' + EW.th('Interface') + '</td><td>' + EW.th('direct') + '</td></tr>');
             }
         }
     }
 
     if (data.result) {
-        rows.push('<tr><th colspan="2">Result</th></tr>');
-        if (data.result.ips) rows.push('<tr><td>IPs</td><td>' + _multiLine(data.result.ips.map(EW.escapeHtml)) + '</td></tr>');
+        rows.push('<tr><th colspan="2">' + EW.th('Result') + '</th></tr>');
+        if (data.result.ips) rows.push('<tr><td>' + EW.th('IPs') + '</td><td>' + _multiLine(data.result.ips.map(EW.escapeHtml)) + '</td></tr>');
         if (data.result.ttl !== undefined) rows.push('<tr><td>TTL</td><td>' + data.result.ttl + '</td></tr>');
-        if (data.result.time_ms !== undefined) rows.push('<tr><td>Time</td><td>' + data.result.time_ms + 'ms</td></tr>');
+        if (data.result.time_ms !== undefined) rows.push('<tr><td>' + EW.th('Time') + '</td><td>' + data.result.time_ms + ' ' + EW.th('ms') + '</td></tr>');
     }
 
     if (rows.length === 0) return '';
@@ -344,7 +355,7 @@ function _renderFullResult(container, data, type) {
         if (type === 'dns') {
             if (data.dns_source === 'system') {
                 // System DNS fallback — show port instead of zone group
-                legend.textContent = query + ' \u2192 system :' + (data.dns_port || 53);
+                legend.textContent = query + ' \u2192 ' + EW.t('system DNS') + ' :' + (data.dns_port || 53);
             } else {
                 // DNS Check has no top-level verdict — use matched zone group instead,
                 // same visual pattern as Route Check's "query + icon + verdict".
@@ -358,7 +369,7 @@ function _renderFullResult(container, data, type) {
             var verdict = (data && data.verdict) ? data.verdict : '';
             if (verdict) {
                 var isPolicy = verdict === 'default';
-                var displayVerdict = isPolicy ? 'policy' : verdict;
+                var displayVerdict = _verdictName(isPolicy ? 'policy' : verdict);
                 // Append CIDR coverage % for mixed verdict (<1% when rounds to 0)
                 if (verdict === 'mixed' && data.input_type === 'cidr' && data.coverage) {
                     var pctLabel = (data.coverage.geo_split_pct === 0 && data.coverage.geo_split_ips > 0) ? '<1' : data.coverage.geo_split_pct;
@@ -398,7 +409,7 @@ function _renderFullResult(container, data, type) {
     if (detailsHtml) {
         var detailsDiv = document.createElement('div');
         detailsDiv.className = 'rc-result__details rc-hidden';
-        detailsDiv.innerHTML = '<div class="rc-result__details-header">Technical details</div>' +
+        detailsDiv.innerHTML = '<div class="rc-result__details-header">' + EW.th('Technical details') + '</div>' +
             '<div class="rc-result__details-body">' + detailsHtml + '</div>';
         wrapper.appendChild(detailsDiv);
 

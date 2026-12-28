@@ -79,7 +79,7 @@ EW.renderRulesDetail = function(rulesDetail, html) {
     }
 
     var breakdown = '<div class="ew-dns-line">' + lines.join('</div><div class="ew-dns-line">') + '</div>';
-    var rp = html.indexOf('ew-detail-label">Rules<');
+    var rp = html.indexOf('data-key="rules"');
     if (rp !== -1) {
         var vp = html.indexOf('ew-detail-value', rp);
         if (vp !== -1) {
@@ -111,17 +111,17 @@ EW.renderDnsTests = function(dnsTests, html) {
         var cls = ok ? 'ew-bool-icon--ok' : 'ew-bool-icon--fail';
         dnsLines.push('<span class="ew-bool-icon ' + cls + '">' + icon + '</span> ' +
             '<a class="ew-dns-link" href="https://' + EW.escapeHtml(t.domain) + '" target="_blank" rel="noopener">' +
-            EW.escapeHtml(t.domain) + '</a> \u2192 ' + EW.escapeHtml(t.result || 'FAILED'));
+            EW.escapeHtml(t.domain) + '</a> \u2192 ' + EW.escapeHtml(ok ? t.result : EW.t('FAILED')));
     }
 
     var dnsItem = '<div class="ew-detail-item" data-priority="low">' +
-        '<div class="ew-detail-label">DNS Tests</div>' +
+        '<div class="ew-detail-label">' + EW.th('DNS Tests') + '</div>' +
         '<div class="ew-detail-value">' +
         '<div class="ew-dns-line">' + dnsLines.join('</div><div class="ew-dns-line">') + '</div>' +
         '</div></div>';
 
     // Insert before "Cache" item if present, otherwise append
-    var cachePos = html.indexOf('ew-detail-label">Cache<');
+    var cachePos = html.indexOf('data-key="cache"');
     if (cachePos !== -1) {
         var insertPos = html.lastIndexOf('<div class="ew-detail-item"', cachePos);
         if (insertPos !== -1) {
@@ -166,19 +166,19 @@ function setDetails(id, data) {
         }
 
         // app.js-specific: version badge link
-        if (e.label.toLowerCase() === 'version') {
-            valHtml = '<a class="ew-version-badge" href="https://github.com/0xkee/keenetic-entware-extras" target="_blank" rel="noopener" data-tooltip="Open project page on GitHub">' + EW.escapeHtml(e.value) + '</a>';
+        if (e.key === 'version') {
+            valHtml = '<a class="ew-version-badge" href="https://github.com/0xkee/keenetic-entware-extras" target="_blank" rel="noopener" data-tooltip="' + EW.th('Open project page on GitHub') + '">' + EW.escapeHtml(e.value) + '</a>';
         }
 
         // Texts like "3 h ago, 5 packages" may break only after a comma
-        if (id === 'entware-care' && !e.updateAction && e.label !== 'Version') {
+        if (id === 'entware-care' && !e.updateAction && e.key !== 'version') {
             valHtml = '<span class="ew-nowrap">' + valHtml.split(', ').join(',</span> <span class="ew-nowrap">') + '</span>';
         }
         var isNumericOnly = /^\d[\d,.]*[KMG]?[Bb]?$/.test(e.value.trim());
         var numClass = isNumericOnly ? ' ew-detail-value--numeric' : '';
         var updateBtn = EW.renderUpdateBtn(e);
         var dataAttr = e.freshnessKey ? ' data-freshness-key="' + e.freshnessKey + '"' : '';
-        html += '<div class="ew-detail-item" data-priority="' + priority + '">' +
+        html += '<div class="ew-detail-item" data-key="' + EW.escapeHtml(e.key) + '" data-priority="' + priority + '">' +
             '<div class="ew-detail-label">' + EW.escapeHtml(e.label) + '</div>' +
             '<div class="ew-detail-value' + numClass + '"' + valStyle + dataAttr + '>' + valHtml + updateBtn + '</div></div>';
     }

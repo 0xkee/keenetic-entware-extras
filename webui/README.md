@@ -263,6 +263,8 @@ nginx-webui status:
 | `static/entware-care.js` | Entware Care card: updates, progress, health, settings review |
 | `static/config-schemas.js` | Config Editor field schemas per service |
 | `static/inject-dashboard.js` | Stock dashboard card rendering |
+| `static/i18n.js` | UI language: taken from the stock UI, `t()` and `tn()` |
+| `static/lang/<code>.js` | Dictionaries, one per language |
 | `static/shared.js` | Shared utilities EW.* (SERVICE_APIS, formatters, ticker, poller) |
 | `static/inject.js` | Stock UI injection (sidebar, dashboard card, toggle, expand) |
 | `static/inject.css` | Styles for inject.js components |
@@ -297,6 +299,22 @@ nginx-webui status:
 | `logrotate` | Depends | Log rotation |
 
 ## For developers
+
+### Translations
+
+The language is the one of the stock UI: `static/i18n.js` reads `localStorage.language` and `<html lang>` and never writes the choice. The key of a text is the English text itself; a text without a translation is shown in English.
+
+To add a text:
+
+1. Write it in English: `EW.t('Update {name}', { name: name })`, or `EW.th(...)` when it goes into HTML, or `EW.tn(n, '{n} update', '{n} updates')` for a number. Texts of the registries (`SERVICE_APIS`, `CONFIG_SCHEMAS` and others) stay in English and are translated when shown.
+2. Add it to every `static/lang/<code>.js`. For `tn()` the key is the plural and the value is the list of forms: `[one, other]`, for ru, uk and pl `[one, few, many]`.
+3. Check: `node scripts/i18n-check.mjs`. `--list <code>` prints what is missing. A missing Russian text is an error, in other languages a warning.
+
+To add a language: its code in `LANGS` (`static/i18n.js`), a new `static/lang/<code>.js` and a line in `static/502.html`.
+
+All languages are machine translated. Corrections are welcome.
+
+### Build
 
 Build .ipk:
 

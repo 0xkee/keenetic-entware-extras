@@ -1,10 +1,17 @@
 // shared.js — Shared utilities for Entware Extras WebUI.
 // Used by both inject.js (stock Keenetic page) and app.js (custom iframe page).
+// Depends on: i18n.js (EW_I18N).
 "use strict";
 
 window.EW = (function() {
 
-    /** Service registry — single source of truth for IDs, labels, URLs, API endpoints. */
+    var t = EW_I18N.t, tn = EW_I18N.tn;
+
+    // Texts in the registries are English, t() is applied when they are shown:
+    // the language may change while the page is open.
+
+    /** Service registry — single source of truth for IDs, labels, URLs, API endpoints.
+     *  Labels are names and are not translated. */
     var SERVICE_APIS = [
         { id: 'geo-split',         label: 'Geo-Split',       desc: 'Policy-based geographic split routing',      url: '/custom/#geo-split',        api: '/api/geo-split/status' },
         { id: 'smartdns',          label: 'SmartDNS Geo-Config',  desc: 'Geo-zone DNS splitting (configurable zones)', url: '/custom/#smartdns',          api: '/api/smartdns/status' },
@@ -45,7 +52,7 @@ window.EW = (function() {
 
     /** Special config keywords that look like device names but aren't.
      *  Mapped to human labels for UI display. */
-    var IFACE_SPECIAL = { 'auto': 'Auto (ISP detect)', 'default': 'Default route', 'direct': 'Direct (ISP)', '*': 'All VPNs (*)' };
+    var IFACE_SPECIAL = { 'auto': 'Auto (ISP detect)', 'default': 'Default route', 'direct': 'Direct (ISP)', '*': 'All Tunnels (*)' };
 
     /** sessionStorage key: where to return after the stock sign-in (see inject.js) */
     var RETURN_KEY = 'ew-return';
@@ -151,7 +158,7 @@ window.EW = (function() {
      */
     function ifaceLabelFull(dev) {
         if (!dev) return '';
-        if (IFACE_SPECIAL[dev]) return IFACE_SPECIAL[dev];
+        if (IFACE_SPECIAL[dev]) return t(IFACE_SPECIAL[dev]);
         var map = window._ewIfaceMap;
         var label = (map && map[dev]) ? map[dev] : null;
         if (!label && map && isTunnelIface(dev)) _scheduleIfaceMapReload();
@@ -166,7 +173,7 @@ window.EW = (function() {
      */
     function _ifaceLabelShort(dev) {
         if (!dev) return '';
-        if (IFACE_SPECIAL[dev]) return IFACE_SPECIAL[dev];
+        if (IFACE_SPECIAL[dev]) return t(IFACE_SPECIAL[dev]);
         var map = window._ewIfaceMap;
         if (map && map[dev]) return map[dev];
         if (map && isTunnelIface(dev)) _scheduleIfaceMapReload();
@@ -252,7 +259,7 @@ window.EW = (function() {
      * @returns {string}
      */
     function _humanizeGateway(val) {
-        if (val === 'scope link') return 'Direct (scope link)';
+        if (val === 'scope link') return t('Direct (scope link)');
         if (val === 'none') return '\u2014';
         return val;
     }
@@ -292,18 +299,18 @@ window.EW = (function() {
                   ('0' + mins).slice(-2) + ':' +
                   ('0' + secs).slice(-2);
         if (days > 0) {
-            return days + (days === 1 ? ' DAY ' : ' DAYS ') + hms;
+            return tn(days, '{n} DAY', '{n} DAYS') + ' ' + hms;
         }
         return hms;
     }
 
     /**
-     * Format a snake_case key as Title Case label.
+     * Format a snake_case key as Title Case label, translated if known.
      * @param {string} key
      * @returns {string}
      */
     function formatKey(key) {
-        return key.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+        return t(key.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); }));
     }
 
     /**
@@ -477,10 +484,10 @@ window.EW = (function() {
             if (actionCfg) {
                 if (typeof actionCfg === 'string') {
                     updateUrl = actionCfg;
-                    updateTooltip = 'Force Reload';
+                    updateTooltip = t('Force Reload');
                 } else {
                     updateUrl = actionCfg.url;
-                    updateTooltip = actionCfg.tooltip || 'Force Reload';
+                    updateTooltip = t(actionCfg.tooltip || 'Force Reload');
                 }
             }
 
@@ -638,9 +645,9 @@ window.EW = (function() {
 
     /** Explain the gray count: packages that can return to the stable version. */
     function _aheadTip(pkgs, id) {
-        return ['Newer than in Stable'].concat(pkgs.map(function(p) { return p.name + ' ' + p.installed + ', stable: ' + p.stable; }),
-            (pkgs.length === 1 ? 'Stays' : 'They stay') + ' until Stable catches up',
-            'To return to Stable, open ' + (getService(id) || getService('entware-care')).label).join('\n');
+        return [t('Newer than in Stable')].concat(pkgs.map(function(p) { return p.name + ' ' + p.installed + ', stable: ' + p.stable; }),
+            pkgs.length === 1 ? t('Stays until Stable catches up') : t('They stay until Stable catches up'),
+            t('To return to Stable, open {name}', { name: (getService(id) || getService('entware-care')).label })).join('\n');
     }
 
     /**
@@ -652,18 +659,23 @@ window.EW = (function() {
     function updatesTip(data, id) {
         var pkgs = updatesFor(data, id), n = pkgs.length;
         var job = data.job || {};
-        var lines = [n + (n === 1 ? ' package update' : ' package updates') + ' available'];
+        var lines = [tn(n, '{n} package update available', '{n} package updates available')];
         pkgs.slice(0, 5).forEach(function(p) { lines.push(p.name + ' ' + p.from + ' \u2192 ' + p.to); });
-        if (n > 5) lines.push('and ' + (n - 5) + ' more');
+        if (n > 5) lines.push(t('and {n} more', { n: n - 5 }));
         if (job.state === 'running') {
-            lines.push({ check: 'Checking for updates now', rollback: 'Restoring previous versions now' }[job.step] || 'Updating now');
+            lines.push({ check: t('Checking for updates now'), rollback: t('Restoring previous versions now') }[job.step] || t('Updating now'));
         } else {
-            if ((data.results || []).some(function(r) { return r.state === 'rolled_back'; })) lines.push('The last update failed, previous versions were restored');
+            if ((data.results || []).some(function(r) { return r.state === 'rolled_back'; })) lines.push(t('The last update failed, previous versions were restored'));
             var auto = pkgs.filter(function(p) { return p.auto; }).length;
             if (auto) {
-                lines.push((auto < n ? auto + ' of them will' : 'Will') + ' be installed automatically' + (data.auto_next ? ' on ' + data.auto_next : ''));
+                var when = { n: auto, date: data.auto_next };
+                if (data.auto_next) lines.push(auto < n ? t('{n} of them will be installed automatically on {date}', when) : t('Will be installed automatically on {date}', when));
+                else lines.push(auto < n ? t('{n} of them will be installed automatically', when) : t('Will be installed automatically'));
             }
-            if (auto < n) lines.push('To install' + (auto ? ' the rest' : '') + ', open ' + (getService(id) || getService('entware-care')).label);
+            if (auto < n) {
+                var where = { name: (getService(id) || getService('entware-care')).label };
+                lines.push(auto ? t('To install the rest, open {name}', where) : t('To install, open {name}', where));
+            }
         }
         return lines.join('\n');
     }
@@ -810,7 +822,7 @@ window.EW = (function() {
      */
     function renderUpdateBtn(e) {
         if (!e.updateAction) return '';
-        var tooltip = e.updateTooltip || 'Force Reload';
+        var tooltip = e.updateTooltip || t('Force Reload');
         // Background job reported by status.sh: keep spinning until it is over
         var busy = e.value === 'rebuilding...';
         return ' <button class="ew-update-btn' + (busy ? ' ew-update-btn--spinning" disabled' : '"') + ' data-action="' + e.updateAction + '" data-tooltip="' + escapeHtml(tooltip) + '">' +
@@ -898,7 +910,12 @@ window.EW = (function() {
     return {
         SERVICE_APIS: SERVICE_APIS,
         TIMER_KEYS: TIMER_KEYS,
+        t: t,
+        tn: tn,
+        /** Translated text for HTML */
+        th: function(text, vars) { return escapeHtml(t(text, vars)); },
         UPDATE_ACTIONS: UPDATE_ACTIONS,
+        IFACE_SPECIAL: IFACE_SPECIAL,
         apiFetch: apiFetch,
         returnAfterSignIn: returnAfterSignIn,
         loadIfaceMap: loadIfaceMap,

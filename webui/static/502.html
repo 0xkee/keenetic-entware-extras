@@ -17,9 +17,35 @@
 </head>
 <body>
     <div class="msg">
-        <h1>Keenetic WebUI is temporarily unavailable</h1>
-        <p>Retrying in 5 seconds&hellip;</p>
+        <h1 id="title">Keenetic WebUI is temporarily unavailable</h1>
+        <p id="text">Retrying in 5 seconds&hellip;</p>
         <div class="spinner"></div>
     </div>
+    <script>
+        // Works on its own: nothing else may be available now. Language as in i18n.js
+        (function() {
+            var texts = {
+                de: ['Die Keenetic-Weboberfläche ist vorübergehend nicht verfügbar', 'Neuer Versuch in 5 Sekunden…'],
+                fr: ['L’interface web Keenetic est temporairement indisponible', 'Nouvelle tentative dans 5 secondes…'],
+                es: ['La interfaz web de Keenetic no está disponible temporalmente', 'Nuevo intento en 5 segundos…'],
+                it: ['L’interfaccia web Keenetic è temporaneamente non disponibile', 'Nuovo tentativo tra 5 secondi…'],
+                da: ['Keenetics webgrænseflade er midlertidigt utilgængelig', 'Prøver igen om 5 sekunder…'],
+                fi: ['Keeneticin verkkokäyttöliittymä ei ole tilapäisesti käytettävissä', 'Yritetään uudelleen 5 sekunnin kuluttua…'],
+                pl: ['Interfejs WWW Keenetic jest chwilowo niedostępny', 'Ponowna próba za 5 sekund…'],
+                pt: ['A interface web Keenetic está temporariamente indisponível', 'Nova tentativa em 5 segundos…'],
+                ru: ['Веб-интерфейс Keenetic временно недоступен', 'Повтор через 5 секунд…'],
+                sv: ['Keenetics webbgränssnitt är tillfälligt otillgängligt', 'Försöker igen om 5 sekunder…'],
+                tr: ['Keenetic web arayüzü geçici olarak kullanılamıyor', '5 saniye içinde yeniden denenecek…'],
+                uk: ['Вебінтерфейс Keenetic тимчасово недоступний', 'Повтор через 5 секунд…']
+            };
+            var lang = '';
+            try { lang = JSON.parse(localStorage.getItem('language')); } catch (_) { /* not set */ }
+            lang = String(lang || navigator.language || '').slice(0, 2).toLowerCase();
+            if (!Object.prototype.hasOwnProperty.call(texts, lang)) return;
+            document.documentElement.lang = lang;
+            document.title = document.getElementById('title').textContent = texts[lang][0];
+            document.getElementById('text').textContent = texts[lang][1];
+        })();
+    </script>
 </body>
 </html>

@@ -7,6 +7,14 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-28
+
+### Added
+- The UI is translated into the 13 languages of the stock UI: English, German, French, Spanish, Italian, Danish, Finnish, Polish, Portuguese, Russian, Swedish, Turkish, Ukrainian. The language is always the one chosen in the stock UI and changes together with it, without a page reload. Which languages can be chosen depends on the firmware: many builds have only English and Russian. Messages of scripts and logs stay in English
+
+### Fixed
+- Long button names no longer leave the button or the settings window on a phone
+
 ## [0.51.1] - 2026-12-28
 
 ### Changed

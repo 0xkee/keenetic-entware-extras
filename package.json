@@ -4,9 +4,10 @@
   "type": "module",
   "description": "Development tools only: linters for the WebUI. Nothing from here goes to the router",
   "scripts": {
-    "lint": "npm run lint:js && npm run lint:css",
+    "lint": "npm run lint:js && npm run lint:css && npm run lint:i18n",
     "lint:js": "eslint webui/static",
-    "lint:css": "stylelint \"webui/static/*.css\""
+    "lint:css": "stylelint \"webui/static/*.css\"",
+    "lint:i18n": "node scripts/i18n-check.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

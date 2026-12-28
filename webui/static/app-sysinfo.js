@@ -19,7 +19,12 @@ var SYSINFO_ICONS = {
 
 /** Size in KB as text with one decimal: "55.1 MB", "7.3 GB". */
 function sizeText(kb) {
-    return kb < 1048576 ? (kb / 1024).toFixed(1) + ' MB' : (kb / 1048576).toFixed(1) + ' GB';
+    return kb < 1048576 ? EW.t('{n} MB', { n: (kb / 1024).toFixed(1) }) : EW.t('{n} GB', { n: (kb / 1048576).toFixed(1) });
+}
+
+/** Size in KB as whole megabytes: "55 MB". */
+function sizeMb(kb) {
+    return EW.t('{n} MB', { n: Math.round(kb / 1024) });
 }
 
 /**
@@ -52,9 +57,9 @@ function fetchSystemInfo() {
                 var zramRatio = z.compr_kb > 0 ? (z.orig_kb / z.compr_kb).toFixed(1) : '-';
                 zramHtml =
                     '<span class="ew-sysinfo__item" data-tooltip="' +
-                        'Swap used: ' + Math.round(z.used_kb / 1024) + ' MB / ' + Math.round(z.size_kb / 1024) + ' MB\n' +
-                        'RAM used by zram: ' + Math.round(z.mem_used_kb / 1024) + ' MB (compressed)\n' +
-                        'Ratio: ' + zramRatio + ', algorithm: ' + EW.escapeHtml(z.algo || '?') + '" data-tooltip-pos="below">' +
+                        EW.th('Swap used: {used} / {size}', { used: sizeMb(z.used_kb), size: sizeMb(z.size_kb) }) + '\n' +
+                        EW.th('RAM used by zram: {size} (compressed)', { size: sizeMb(z.mem_used_kb) }) + '\n' +
+                        EW.th('Ratio: {ratio}, algorithm: {name}', { ratio: zramRatio, name: z.algo || '?' }) + '" data-tooltip-pos="below">' +
                         '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.zram + '</span>' +
                         '<span class="ew-sysinfo__label">ZRAM</span>' +
                         '<span class="ew-sysinfo__value">' + zramPct + '%</span>' +
@@ -69,11 +74,11 @@ function fetchSystemInfo() {
             if (d && d.total_kb > 0) {
                 diskPct = Math.round((d.used_kb / ((d.used_kb + d.free_kb) || 1)) * 100);
                 diskTip = ' data-tooltip="' +
-                    (d.device ? 'Filesystem: ' + EW.escapeHtml(d.device + (d.fs ? ' (' + d.fs + ')' : '')) + '\n' : '') +
-                    'Size: ' + sizeText(d.total_kb) + '\n' +
-                    'Used: ' + sizeText(d.used_kb) + ' (' + diskPct + '%)\n' +
-                    'Available: ' + sizeText(d.free_kb) + '\n' +
-                    'Mounted on: /opt" data-tooltip-pos="below"';
+                    (d.device ? EW.th('Filesystem: {name}', { name: d.device + (d.fs ? ' (' + d.fs + ')' : '') }) + '\n' : '') +
+                    EW.th('Size: {size}', { size: sizeText(d.total_kb) }) + '\n' +
+                    EW.th('Used: {size}', { size: sizeText(d.used_kb) }) + ' (' + diskPct + '%)\n' +
+                    EW.th('Available: {size}', { size: sizeText(d.free_kb) }) + '\n' +
+                    EW.th('Mounted on: {path}', { path: '/opt' }) + '" data-tooltip-pos="below"';
             }
 
             // CPU: prefer /proc/stat delta (cpu_pct) — actual utilization.
@@ -94,9 +99,9 @@ function fetchSystemInfo() {
                 var tempClass = data.cpu_temp > tl.crit ? " ew-sysinfo__bar-fill--crit" : data.cpu_temp > tl.warn ? " ew-sysinfo__bar-fill--warn" : "";
                 tempHtml =
                     '<span class="ew-sysinfo__item" data-tooltip="' +
-                        'CPU temperature: ' + data.cpu_temp + '°C (sensor: ' + EW.escapeHtml(tl.type) + ')\n' +
-                        'Thresholds: >' + tl.warn + '°C warning, >' + tl.crit + '°C critical\n' +
-                        'Tj_max: ' + tl.max + '°C (SoC datasheet maximum)' + '" data-tooltip-pos="below">' +
+                        EW.th('CPU temperature: {temp}°C (sensor: {name})', { temp: data.cpu_temp, name: tl.type }) + '\n' +
+                        EW.th('Thresholds: >{warn}°C warning, >{crit}°C critical', tl) + '\n' +
+                        EW.th('Tj_max: {max}°C (SoC datasheet maximum)', tl) + '" data-tooltip-pos="below">' +
                         '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.temp + '</span>' +
                         '<span class="ew-sysinfo__value">' + data.cpu_temp + '°C</span>' +
                         '<span class="ew-sysinfo__bar"><span class="ew-sysinfo__bar-fill' + tempClass + '" style="width:' + tempPct + '%"></span></span>' +
@@ -108,19 +113,19 @@ function fetchSystemInfo() {
             var diskClass = diskPct > 90 ? " ew-sysinfo__bar-fill--crit" : diskPct > 75 ? " ew-sysinfo__bar-fill--warn" : "";
 
             el.innerHTML =
-                '<span class="ew-sysinfo__item" data-tooltip="Hostname: ' + EW.escapeHtml(data.hostname || "?") + '" data-tooltip-pos="below">' +
+                '<span class="ew-sysinfo__item" data-tooltip="' + EW.th('Hostname: {name}', { name: data.hostname || "?" }) + '" data-tooltip-pos="below">' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.host + '</span>' +
                     '<span class="ew-sysinfo__value ew-sysinfo__value--name">' + EW.escapeHtml(data.name || data.hostname || "router") + '</span>' +
                 '</span>' +
                 '<span class="ew-sysinfo__item">' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.up + '</span>' +
-                    '<span class="ew-sysinfo__label">up</span>' +
+                    '<span class="ew-sysinfo__label">' + EW.th('up') + '</span>' +
                     '<span class="ew-sysinfo__value">' + EW.escapeHtml(data.uptime || "?") + '</span>' +
                 '</span>' +
                 '<span class="ew-sysinfo__item" data-tooltip="' +
-                    'Utilization: ' + cpuPct + '% (from /proc/stat)\n' +
-                    'Load avg: ' + cpuLoad1.toFixed(2) + ' / ' + cpuCores + ' cores\n' +
-                    'Load average includes I/O wait — may be higher than actual CPU usage.' + '" data-tooltip-pos="below">' +
+                    EW.th('Utilization: {n}% (from /proc/stat)', { n: cpuPct }) + '\n' +
+                    EW.th('Load avg: {load} / CPU cores: {cores}', { load: cpuLoad1.toFixed(2), cores: cpuCores }) + '\n' +
+                    EW.th('Load average includes I/O wait — may be higher than actual CPU usage.') + '" data-tooltip-pos="below">' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.cpu + '</span>' +
                     '<span class="ew-sysinfo__label">CPU</span>' +
                     '<span class="ew-sysinfo__value">' + cpuPct + '%</span>' +
@@ -128,9 +133,9 @@ function fetchSystemInfo() {
                 '</span>' +
                 tempHtml +
                 '<span class="ew-sysinfo__item" data-tooltip="' +
-                    'Available: ' + Math.round(data.memory.available_kb / 1024) + ' MB / ' + Math.round(data.memory.total_kb / 1024) + ' MB\n' +
-                    'Conservative estimate — accounts for memory locked by kernel (conntrack, routing tables, slab cache) that cannot be freed.\n' +
-                    'May show ~15% higher usage than stock UI — this is normal and not a cause for concern.' + '" data-tooltip-pos="below">' +
+                    EW.th('Available: {size}', { size: sizeMb(data.memory.available_kb) + ' / ' + sizeMb(data.memory.total_kb) }) + '\n' +
+                    EW.th('Conservative estimate — accounts for memory locked by kernel (conntrack, routing tables, slab cache) that cannot be freed.') + '\n' +
+                    EW.th('May show ~15% higher usage than stock UI — this is normal and not a cause for concern.') + '" data-tooltip-pos="below">' +
                     '<span class="ew-sysinfo__icon">' + SYSINFO_ICONS.ram + '</span>' +
                     '<span class="ew-sysinfo__label">RAM</span>' +
                     '<span class="ew-sysinfo__value">' + memPct + '%</span>' +

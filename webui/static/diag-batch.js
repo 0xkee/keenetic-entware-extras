@@ -18,9 +18,9 @@ function _createBatchTableEl(type) {
     table.className = 'rc-batch-table';
     var thead = '<thead><tr>';
     if (type === 'route') {
-        thead += '<th></th><th>Domain</th><th>Route</th><th>Via</th><th>Verdict</th><th></th>';
+        thead += '<th></th><th>' + EW.th('Domain') + '</th><th>' + EW.th('Route') + '</th><th>' + EW.th('Via') + '</th><th>' + EW.th('Verdict') + '</th><th></th>';
     } else {
-        thead += '<th></th><th>Domain</th><th>Zone</th><th>Upstream</th><th>IP</th><th></th>';
+        thead += '<th></th><th>' + EW.th('Domain') + '</th><th>' + EW.th('Zone') + '</th><th>' + EW.th('Upstream') + '</th><th>IP</th><th></th>';
     }
     thead += '</tr></thead>';
     table.innerHTML = thead;
@@ -48,9 +48,9 @@ function _buildBatchRowPair(item, type) {
         if (!data || data.ok === false) {
             icon = '\u2717';
             rowCls = 'rc-batch-row--error';
-            routeText = data && data.error ? data.error : 'ERROR';
+            routeText = data && data.error ? data.error : EW.t('error');
             ifaceText = '\u2014';
-            verdictText = 'error';
+            verdictText = _verdictName('error');
         } else if (data.verdict === 'geo-split') {
             var rt = (data.routes && data.routes[0]) ? data.routes[0] : {};
             routeText = rt.table_name || 'geo';
@@ -66,9 +66,9 @@ function _buildBatchRowPair(item, type) {
             icon = '\u2299';
             rowCls = 'rc-batch-row--tunnel';
             var trt = (data.routes && data.routes[0]) ? data.routes[0] : {};
-            routeText = trt.table_name || 'tunnel';
+            routeText = trt.table_name || _verdictName('tunnel');
             ifaceText = EW.ifaceLabelShort(trt.dev || '?');
-            verdictText = 'tunnel';
+            verdictText = _verdictName('tunnel');
         } else if (data.verdict === 'mixed') {
             icon = '\u26a0';
             rowCls = 'rc-batch-row--mixed';
@@ -76,14 +76,14 @@ function _buildBatchRowPair(item, type) {
             ifaceText = Object.keys(_collectAllDevs(data)).map(function(d) { return EW.ifaceLabelShort(d); }).join(', ');
             var mixedPctVal = (data.input_type === 'cidr' && data.coverage) ? ((data.coverage.geo_split_pct === 0 && data.coverage.geo_split_ips > 0) ? '<1' : data.coverage.geo_split_pct) : '';
             var mixedPct = mixedPctVal !== '' ? ' ' + mixedPctVal + '%' : '';
-            verdictText = 'mixed' + mixedPct;
+            verdictText = _verdictName('mixed') + mixedPct;
         } else {
             icon = '\u229E';
             rowCls = 'rc-batch-row--default';
             var def = data.default_route || {};
-            routeText = 'default';
+            routeText = _verdictName('default');
             ifaceText = EW.ifaceLabelShort(def.dev || (data.routes && data.routes[0] ? data.routes[0].dev : '?'));
-            verdictText = 'policy';
+            verdictText = _verdictName('policy');
         }
 
         row.className += ' ' + rowCls;
@@ -103,7 +103,7 @@ function _buildBatchRowPair(item, type) {
         if (!data || data.ok === false) {
             dIcon = '\u2717';
             dRowCls = 'rc-batch-row--error';
-            zoneText = data && data.error ? data.error : 'ERROR';
+            zoneText = data && data.error ? data.error : EW.t('error');
             upText = '\u2014';
             ipText = '\u2014';
         } else {
@@ -118,7 +118,7 @@ function _buildBatchRowPair(item, type) {
             var res = data.result || {};
             var dIps = res.ips || [];
             if (dIps.length > 1) {
-                ipText = dIps[0] + ' (' + dIps.length + ' IPs)';
+                ipText = dIps[0] + ' (' + EW.t('{n} IPs', { n: dIps.length }) + ')';
             } else if (dIps.length === 1) {
                 ipText = dIps[0];
             } else {
@@ -227,9 +227,9 @@ function _runBatch(opts) {
 
     function updateProgress() {
         if (progressEl) {
-            progressEl.innerHTML = '<span class="rc-progress__text">Checking ' + idx + '/' + domains.length + '...</span>' +
+            progressEl.innerHTML = '<span class="rc-progress__text">' + EW.th('Checking {done}/{total}\u2026', { done: idx, total: domains.length }) + '</span>' +
                 '<span class="rc-progress__bar"><span class="rc-progress__fill" style="width:' + Math.round((idx / domains.length) * 100) + '%"></span></span>' +
-                '<button class="rc-progress__stop ndw-button ndw-button--toggle ndw-button--small" type="button">Stop</button>';
+                '<button class="rc-progress__stop ndw-button ndw-button--toggle ndw-button--small" type="button">' + EW.th('Stop') + '</button>';
             var stopBtn = progressEl.querySelector('.rc-progress__stop');
             if (stopBtn) {
                 stopBtn.addEventListener('click', function() { stopped = true; });
@@ -244,8 +244,8 @@ function _runBatch(opts) {
         if (stopped || idx >= domains.length) {
             if (progressEl) {
                 progressEl.innerHTML = stopped
-                    ? '<span class="rc-progress__text">Stopped at ' + idx + '/' + domains.length + '</span>'
-                    : '<span class="rc-progress__text">Done \u2014 ' + domains.length + ' checked</span>';
+                    ? '<span class="rc-progress__text">' + EW.th('Stopped at {done}/{total}', { done: idx, total: domains.length }) + '</span>'
+                    : '<span class="rc-progress__text">' + EW.th('Done \u2014 checked: {n}', { n: domains.length }) + '</span>';
             }
             if (onDone) onDone(results);
             return;

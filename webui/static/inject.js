@@ -41,8 +41,7 @@
         var chip = row.querySelector('.ew-chip');
         if (!chip) return;
         if (!chip.classList.contains('ew-chip--running') && !chip.classList.contains('ew-chip--caution')) return;
-        var chipPrefix = chip.classList.contains('ew-chip--caution') && chip.textContent.indexOf('DEFAULT') !== -1 ? 'DEFAULT MODE' : 'RUNNING';
-        chip.innerHTML = '<span class="ew-chip__dot"></span> ' + chipPrefix + ' ' + EW.formatUptimeStock(currentSeconds);
+        chip.innerHTML = '<span class="ew-chip__dot"></span> ' + EW._dash.upper(EW.th('Running')) + ' ' + EW.formatUptimeStock(currentSeconds);
     });
 
     /** Fast poller for geo-split during background updates. */
@@ -295,7 +294,7 @@
                 .then(function() {
                     btn.classList.remove('ew-update-btn--spinning');
                     btn.disabled = false;
-                    var _label = actionUrl.indexOf('flush') !== -1 ? '\u2713 Flushed ' : '\u2713 Updating\u2026 ';
+                    var _label = actionUrl.indexOf('flush') !== -1 ? '\u2713 ' + EW.t('Flushed') + ' ' : '\u2713 ' + EW.t('Updating\u2026') + ' ';
                     var _p = btn.parentNode;
                     if (_p) { for (var _n = _p.firstChild; _n; _n = _n.nextSibling) {
                         if (_n !== btn && (_n.nodeType === 3 || _n.nodeType === 1)) { _n.textContent = _label; break; }
@@ -391,7 +390,7 @@
 
             var span = document.createElement('span');
             span.className = 'page-link__label';
-            span.textContent = item.label;
+            span.textContent = EW.t(item.label);
             link.appendChild(span);
 
             link.addEventListener('click', function(e) {
@@ -852,6 +851,19 @@
     observer.observe(document.documentElement, {
         childList: true, subtree: true,
         attributes: true, attributeFilter: ['class']
+    });
+
+    // ── Language ─────────────────────────────────────────────────────
+    // Changed in the stock UI without a page reload: build our menu and card
+    // again. The page in the iframe reloads itself (i18n.js, storage event).
+    EW_I18N.onChange(function() {
+        var section = document.querySelector('.entware-menu-section');
+        if (section) section.remove();
+        injected = false;
+        tryInject();
+        EW._dash.stopPolling();
+        document.querySelectorAll('[' + EW_ATTR + ']').forEach(ewUnpatchRow);
+        ewScheduleReconcile('language');
     });
 
     // ── Route change watcher ─────────────────────────────────────────

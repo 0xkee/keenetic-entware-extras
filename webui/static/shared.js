@@ -304,13 +304,21 @@ window.EW = (function() {
         return hms;
     }
 
+    /** Fields with the same key but another meaning in each service. */
+    var FIELD_LABELS = {
+        'geo-split:rules': 'Routes (ip rule)',
+        'smartdns:rules': 'DNS Rules',
+        'smartdns-redirect:rules': 'NAT Rules'
+    };
+
     /**
-     * Format a snake_case key as Title Case label, translated if known.
+     * Label of a field: its snake_case key in Title Case, translated if known.
      * @param {string} key
+     * @param {string} [serviceId]
      * @returns {string}
      */
-    function formatKey(key) {
-        return t(key.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); }));
+    function formatKey(key, serviceId) {
+        return t(FIELD_LABELS[serviceId + ':' + key] || key.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); }));
     }
 
     /**
@@ -500,7 +508,7 @@ window.EW = (function() {
 
             entries.push({
                 key: key,
-                label: formatKey(key),
+                label: formatKey(key, opts.serviceId),
                 value: strVal,
                 rawValue: (IFACE_DETAIL_KEYS[key] && typeof rawVal === 'string') ? rawVal : null,
                 shortValue: shortValue,
@@ -916,6 +924,7 @@ window.EW = (function() {
         th: function(text, vars) { return escapeHtml(t(text, vars)); },
         UPDATE_ACTIONS: UPDATE_ACTIONS,
         IFACE_SPECIAL: IFACE_SPECIAL,
+        FIELD_LABELS: FIELD_LABELS,
         apiFetch: apiFetch,
         returnAfterSignIn: returnAfterSignIn,
         loadIfaceMap: loadIfaceMap,

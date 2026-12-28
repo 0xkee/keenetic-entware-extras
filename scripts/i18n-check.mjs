@@ -50,6 +50,7 @@ for (const f of ['i18n.js', 'shared.js', 'config-schemas.js']) vm.runInContext(r
 page.EW.SERVICE_APIS.forEach((s) => add(s.desc, 'SERVICE_APIS'));
 Object.values(page.EW.UPDATE_ACTIONS).forEach((a) => add(a.tooltip, 'UPDATE_ACTIONS'));
 Object.values(page.EW.IFACE_SPECIAL).forEach((s) => add(s, 'IFACE_SPECIAL'));
+Object.values(page.EW.FIELD_LABELS).forEach((s) => add(s, 'FIELD_LABELS'));
 for (const m of read(`${STATIC}/inject.js`).matchAll(/id: 'dashboard', +label: '([^']+)'/g)) add(m[1], 'CUSTOM_ITEMS');
 for (const m of read(`${STATIC}/entware-care.js`).matchAll(/\{ id: '\w+', label: '([^']+)' \}/g)) add(m[1], 'CARE_STEPS');
 for (const field of Object.values(page.CONFIG_SCHEMAS).flat()) {
@@ -62,7 +63,7 @@ for (const dir of readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isD
   if (!existsSync(path)) continue;
   for (const m of read(path).matchAll(/status_detail\s+"?([a-z]\w*)/g)) {
     const text = m[1].replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-    if (m[1] !== 'uptime') add(text, `${dir.name}/scripts/status.sh`);
+    if (m[1] !== 'uptime' && m[1] !== 'rules') add(text, `${dir.name}/scripts/status.sh`);
   }
 }
 

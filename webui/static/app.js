@@ -520,14 +520,7 @@ function buildUI() {
                 '</div></div>' +
                 (svc.id === CARE_ID ? '' : '<div class="ew-update-note" id="update-' + svc.id + '"></div>') +
                 '<div id="details-' + svc.id + '" class="ew-details-grid">' +
-                    (function() {
-                        var s='', n=getSkeletonCount(svc.id), highCount=(SUMMARY_KEYS[svc.id]||[]).length||3;
-                        for(var j=0;j<n;j++) {
-                            var pri = j < highCount ? 'high' : 'low';
-                            s+='<div class="ew-detail-item" data-priority="'+pri+'"><div class="ew-skeleton ew-skeleton--short"></div><div class="ew-skeleton ew-skeleton--medium" style="margin-top:4px"></div></div>';
-                        }
-                        return s;
-                    })() +
+                    EW.skeletonHtml(svc.id) +
                 '</div>' +
                 (svc.id === CARE_ID ? '<div id="care-panel"></div>' : '') +
                 '<div class="ew-card-more"><a href="#' + svc.id + '" data-tab="' + svc.id + '">' + EW.th('View details') + ' \u2192</a></div>' +

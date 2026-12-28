@@ -444,6 +444,7 @@ function _careConfirmBack(place, pkgs) {
 function renderServiceNotes() {
     EW.SERVICE_APIS.forEach(function(svc) {
         carePackagesField(svc.id);
+        EW.saveSkeletonCount(svc.id, document.getElementById('details-' + svc.id));
         var note = document.getElementById('update-' + svc.id);
         if (!note) return;
         var html = _careServiceNote(svc.id);

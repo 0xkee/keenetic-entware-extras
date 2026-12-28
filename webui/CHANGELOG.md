@@ -7,6 +7,15 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.52.2] - 2026-12-28
+
+### Changed
+- The `Rules` field has its own name in each service: **Routes (ip rule)** in Geo-Split, **DNS Rules** in SmartDNS Geo-Config, **NAT Rules** in DNS Redirect
+- Russian: technical terms instead of everyday words, for example «Исходящий интерфейс», «Откат до Stable», «TTL кэша подсетей»
+
+### Fixed
+- While a card loads, it has as many placeholders as it will have fields. The number is kept separately for the Summary, the tab of the service and the card on the stock dashboard; before, a tab opened for the first time always had 9
+
 ## [0.52.1] - 2026-12-28
 
 ### Changed

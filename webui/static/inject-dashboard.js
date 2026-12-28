@@ -12,9 +12,6 @@
     /** Keys excluded from dashboard detail grid (shown elsewhere or irrelevant). */
     var DETAILS_SKIP_KEYS = { uptime: 1, version: 1, pid: 1, background: 1 };
 
-    /** Expected detail cell counts per service (skeleton placeholder sizing). */
-    var DASH_SKELETON_COUNTS = { 'geo-split': 16, 'smartdns': 10, 'smartdns-redirect': 8, 'webui': 10, 'sys-tune': 7, 'entware-care': 5 };
-
     /** Fast polling interval after toggle / background update (ms). */
     var TOGGLE_FAST_POLL = 1000;
 
@@ -149,12 +146,7 @@
         details.id = 'ew-details-' + svc.id;
 
         // Pre-fill skeleton placeholders (replaced on first fetch)
-        var skelCount = DASH_SKELETON_COUNTS[svc.id] || 9;
-        var skelHtml = '';
-        for (var si = 0; si < skelCount; si++) {
-            skelHtml += '<div class="ew-detail-item"><div class="ew-skeleton ew-skeleton--short"></div><div class="ew-skeleton ew-skeleton--medium" style="margin-top:4px"></div></div>';
-        }
-        details.innerHTML = skelHtml;
+        details.innerHTML = EW.skeletonHtml(svc.id, true);
 
         // Restore expand state from localStorage
         var storageKey = 'ew-expand-' + svc.id;
@@ -316,6 +308,7 @@
             detailsHtml = EW.renderRulesDetail(data.rules_detail, detailsHtml);
             detailsHtml = EW.renderDnsTests(data.dns_tests, detailsHtml);
             detailsEl.innerHTML = detailsHtml;
+            EW.saveSkeletonCount(svc.id, detailsEl, true);
         }
 
         // Update uptime baseline

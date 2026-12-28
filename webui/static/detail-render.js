@@ -13,24 +13,59 @@ var SUMMARY_KEYS = {
     'entware-care':      ['last_update', 'last_check', 'automatic_updates']
 };
 
-/** Get skeleton count for a service: cached from last API response, or default 9. */
-function getSkeletonCount(id) {
-    try {
-        var cached = JSON.parse(localStorage.getItem('ew-skel-counts') || '{}');
-        return cached[id] || 9;
-    } catch (e) { return 9; }
+/**
+ * Fields on a card in each mode, for the first visit. Later the real numbers of the
+ * last visit are used. Modes: summary (Summary tab), tab (tab of the service),
+ * stock (card on the stock dashboard).
+ */
+var SKELETON_COUNTS = {
+    'geo-split':         { summary: 6, tab: 19, stock: 17 },
+    'smartdns':          { summary: 6, tab: 13, stock: 11 },
+    'smartdns-redirect': { summary: 2, tab: 13, stock: 12 },
+    'webui':             { summary: 2, tab: 15, stock: 13 },
+    'sys-tune':          { summary: 4, tab: 11, stock: 10 },
+    'entware-care':      { summary: 3, tab: 4,  stock: 3 }
+};
+var SKELETON_STORE = 'ew-skeletons';
+
+/** Numbers of fields seen last time: { 'geo-split:tab': 19, ... } */
+function skeletonStore() {
+    try { return JSON.parse(localStorage.getItem(SKELETON_STORE)) || {}; } catch (_) { return {}; }
 }
 
-/** Save real field count after first API response to localStorage. */
-function saveSkeletonCount(id, count) {
-    try {
-        var cached = JSON.parse(localStorage.getItem('ew-skel-counts') || '{}');
-        if (cached[id] !== count) {
-            cached[id] = count;
-            localStorage.setItem('ew-skel-counts', JSON.stringify(cached));
-        }
-    } catch (e) { /* ignore */ }
+function skeletonCount(id, mode) {
+    return skeletonStore()[id + ':' + mode] || (SKELETON_COUNTS[id] || {})[mode] || 9;
 }
+
+/** Placeholders of the details of a card. On /custom/ one grid serves both the Summary and the tab. */
+EW.skeletonHtml = function(id, stock) {
+    var high = stock ? 0 : skeletonCount(id, 'summary');
+    var all = stock ? skeletonCount(id, 'stock') : Math.max(high, skeletonCount(id, 'tab'));
+    var html = '';
+    for (var i = 0; i < all; i++) {
+        html += '<div class="ew-detail-item" data-priority="' + (i < high ? 'high' : 'low') + '">' +
+            '<div class="ew-skeleton ew-skeleton--short"></div>' +
+            '<div class="ew-skeleton ew-skeleton--medium" style="margin-top:4px"></div></div>';
+    }
+    return html;
+};
+
+/** Remember how many fields a card has, for the placeholders of the next visit. */
+EW.saveSkeletonCount = function(id, grid, stock) {
+    if (!grid || grid.querySelector('.ew-skeleton')) return;   // no data yet
+    var count = function(selector) { return grid.querySelectorAll(selector).length; };
+    var store = skeletonStore(), was = JSON.stringify(store);
+    if (stock) {
+        store[id + ':stock'] = count('.ew-detail-item');
+    } else {
+        // As in layout.css: Packages is on the Summary tab and on the card of Entware Care
+        store[id + ':summary'] = count('.ew-detail-item:not([data-priority="low"])');
+        store[id + ':tab'] = count('.ew-detail-item:not(.ew-packages), .ew-packages--care');
+    }
+    try {
+        if (JSON.stringify(store) !== was) localStorage.setItem(SKELETON_STORE, JSON.stringify(store));
+    } catch (_) { /* private mode: defaults are used */ }
+};
 
 /**
  * Render rules_detail per-iface condensed breakdown into HTML.
@@ -187,10 +222,7 @@ function setDetails(id, data) {
     html = EW.renderRulesDetail(data.rules_detail, html);
     html = EW.renderDnsTests(data.dns_tests, html);
 
-    // Cache real field count for next page load skeleton rendering
-    var dnsExtra = (data.dns_tests && data.dns_tests.length) ? 1 : 0;
-    var realCount = entries.filter(function(e) { return !e.isSpacer; }).length + dnsExtra;
-    saveSkeletonCount(id, realCount);
     el.innerHTML = html;
     carePackagesField(id);
+    EW.saveSkeletonCount(id, el);
 }

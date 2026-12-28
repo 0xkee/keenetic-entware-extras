@@ -66,7 +66,7 @@
 }
 .ew-dash-row + .ew-dash-row,
 .ew-details + .ew-dash-row {
-    border-top: 1px solid var(--stroke, #4d545f);
+    border-top: 1px solid var(--table-border, #4d545f);
 }
 .ew-dash-info { flex: 1; min-width: 0; }
 .ew-dash-title {
@@ -108,7 +108,7 @@
 .ew-toggle__bar {
     position: absolute;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--disabled, #2f3745);
+    background: var(--ew-track);
     border-radius: 10px;
     cursor: pointer;
     transition: background .2s;
@@ -157,7 +157,7 @@
 }
 .ew-chip--running {
     background: rgba(125, 206, 112, .12);
-    color: var(--indicator-online, #7dce70);
+    color: var(--ew-ok-text);
 }
 .ew-chip--running .ew-chip__dot {
     background: var(--indicator-online, #7dce70);
@@ -167,10 +167,10 @@
     color: var(--status-caution-text, #ffbb57);
 }
 .ew-chip--caution .ew-chip__dot {
-    background: var(--indicator-yellow, #f2e572);
+    background: var(--ew-caution);
 }
 .ew-chip--stopped {
-    background: var(--disabled, #2f3745);
+    background: var(--ew-track);
     color: var(--text-gray, #949b9f);
 }
 .ew-chip--stopped .ew-chip__dot {
@@ -188,7 +188,7 @@
     color: var(--text-gray, #949b9f);
 }
 .ew-chip--stale .ew-chip__dot {
-    background: var(--text-link, #0086cb);
+    background: var(--primary-color, #0086cb);
     opacity: 0.7;
 }
 
@@ -264,7 +264,7 @@
 /* ── Cards Position dialog — card stub styling ───────────────────── */
 .entware-dialog-row { margin-bottom: 24px; }
 .entware-dialog-row .dashboard-card {
-    background: var(--dashboard-card-background, var(--background, #1b2434));
+    background: var(--background, #1b2434);
     border-radius: 8px;
     border: 1px solid var(--dashboard-card-border, #4d545f);
     padding-bottom: 4px;

@@ -7,6 +7,11 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-28
+
+### Added
+- Light theme: Entware Extras follows the theme chosen in the stock UI (light, dark or auto), at once and without a page reload. Before, its page was always dark, and some colors of the card on the stock dashboard were hard to see on white
+
 ## [0.52.3] - 2026-12-28
 
 ### Changed

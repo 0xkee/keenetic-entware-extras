@@ -263,6 +263,7 @@ nginx-webui status:
 | `static/entware-care.js` | Entware Care card: updates, progress, health, settings review |
 | `static/config-schemas.js` | Config Editor field schemas per service |
 | `static/inject-dashboard.js` | Stock dashboard card rendering |
+| `static/theme.js` | Light or dark theme of `/custom/`: taken from the stock UI |
 | `static/i18n.js` | UI language: taken from the stock UI, `t()` and `tn()` |
 | `static/lang/<code>.js` | Dictionaries, one per language |
 | `static/shared.js` | Shared utilities EW.* (SERVICE_APIS, formatters, ticker, poller) |

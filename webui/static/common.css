@@ -4,6 +4,28 @@
  * available on both stock pages and iframe (via proxy stylesheet).
  */
 
+/* ── Own colors: where the stock has no variable or it does not suit ─ */
+:root {
+    --ew-surface: #1c2433;    /* block inside a card or a dialog */
+    --ew-input: #141c29;
+    --ew-muted: #808b96;
+    --ew-track: #2f3745;      /* bars, switches, hover. Stock --disabled is almost white */
+    --ew-ok-text: #7dce70;    /* dots and lines use --indicator-online */
+    --ew-caution: #f2e572;
+    --ew-mixed: #ffa726;
+    --ew-faint: rgba(148, 155, 159, 0.5);
+}
+.light {
+    --ew-surface: #fafafa;
+    --ew-input: #fff;
+    --ew-muted: #6e6e6e;
+    --ew-track: #e3e5e7;
+    --ew-ok-text: #1e7049;
+    --ew-caution: #e8951a;
+    --ew-mixed: #e8951a;
+    --ew-faint: rgba(110, 110, 110, 0.7);
+}
+
 /* ── Update button inline (stock Keenetic style) ─────────────────── */
 .ew-update-btn {
     position: relative;
@@ -32,9 +54,9 @@
     height: 14px; border-radius: 4px;
     max-width: 100%;
     background: linear-gradient(90deg,
-        var(--disabled, #2f3745) 25%,
+        var(--ew-track) 25%,
         var(--stroke, #4d545f) 50%,
-        var(--disabled, #2f3745) 75%);
+        var(--ew-track) 75%);
     background-size: 200% 100%;
     animation: ew-shimmer 1.5s infinite;
 }

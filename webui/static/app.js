@@ -386,10 +386,8 @@ function startAutoRefresh() {
 // ── Stock CSS discovery ──────────────────────────────────────────────────────
 
 /**
- * Auto-discover the current styles-*.css URL and active theme from proxied
- * Keenetic main page. Updates <link href="styles-*.css"> if URL changed,
- * and syncs theme class (dark/light) on <html> so CSS variables resolve.
- * Stock CSS defines vars on :root .dark / :root .light selectors.
+ * Auto-discover the current styles-*.css URL from the proxied Keenetic main
+ * page. Updates <link href="styles-*.css"> if URL changed. Theme: theme.js.
  */
 function discoverStockCSS() {
     fetch("/")
@@ -402,14 +400,6 @@ function discoverStockCSS() {
                 if (link && link.getAttribute("href") !== "/" + m[0]) {
                     link.href = "/" + m[0];
                 }
-            }
-
-            // Sync theme class from parent page (dark or light)
-            var themeMatch = html.match(/class="[^"]*\b(dark|light)\b/);
-            if (themeMatch && themeMatch[1]) {
-                var root = document.documentElement;
-                root.classList.remove("dark", "light");
-                root.classList.add(themeMatch[1]);
             }
         })
         .catch(function() { /* stock CSS URL stays as hardcoded fallback */ });

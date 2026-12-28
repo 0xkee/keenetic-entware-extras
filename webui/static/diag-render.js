@@ -185,11 +185,10 @@ function _buildRouteDetails(data) {
     if (data.input_type === 'cidr' && data.coverage) {
         var cov = data.coverage;
         var pct = cov.geo_split_pct || 0;
-        var barColor = pct === 100 ? '#4caf50' : (pct > 0 ? '#ff9800' : '#666');
         rows.push('<tr><th colspan="2">' + EW.th('CIDR Coverage') + ' (' + pct + '% geo-split)</th></tr>');
-        rows.push('<tr><td colspan="2"><div style="background:#333;border-radius:3px;height:8px;overflow:hidden;margin:2px 0">' +
-            '<div style="width:' + pct + '%;height:100%;background:' + barColor + '"></div></div>' +
-            '<span style="font-size:11px;color:#aaa">' +
+        rows.push('<tr><td colspan="2"><div class="rc-coverage">' +
+            '<div class="rc-coverage__fill' + (pct === 100 ? ' rc-coverage__fill--full' : '') + '" style="width:' + pct + '%"></div></div>' +
+            '<span class="rc-note rc-note--small">' +
             EW.th('{n} IPs', { n: _num(cov.geo_split_ips) + ' / ' + _num(cov.total_ips) }) + '</span></td></tr>');
         // Show top overlapping subnets (max 8, sorted by IP count desc)
         if (cov.overlaps && cov.overlaps.length > 0) {
@@ -199,10 +198,10 @@ function _buildRouteDetails(data) {
                 var ov = sorted[ci];
                 var devL = ov.dev ? EW.ifaceLabelShort(ov.dev) : '?';
                 rows.push('<tr><td>' + EW.escapeHtml(ov.prefix) + '</td><td>' + EW.escapeHtml(devL) +
-                    ' <span style="color:#888">' + ov.table_name + ', ' + EW.th('{n} IPs', { n: _num(ov.ips) }) + '</span></td></tr>');
+                    ' <span class="rc-note">' + ov.table_name + ', ' + EW.th('{n} IPs', { n: _num(ov.ips) }) + '</span></td></tr>');
             }
             if (sorted.length > show) {
-                rows.push('<tr><td colspan="2" style="color:#888;font-size:11px">' + EW.th('+{n} more', { n: sorted.length - show }) + '</td></tr>');
+                rows.push('<tr><td colspan="2" class="rc-note rc-note--small">' + EW.th('+{n} more', { n: sorted.length - show }) + '</td></tr>');
             }
         }
     }
@@ -247,7 +246,7 @@ function _buildRouteDetails(data) {
             var info = routeDevs[dk];
             var verdictLabel = info.verdict === 'geo-split' ? 'geo' : _verdictName(info.verdict);
             var viaText = info.via ? ' ' + EW.t('via {name}', { name: info.via }) : '';
-            var tableText = info.table_name ? ' <span style="color:#888">\u00b7 ' + EW.escapeHtml(info.table_name) + '</span>' : '';
+            var tableText = info.table_name ? ' <span class="rc-note">\u00b7 ' + EW.escapeHtml(info.table_name) + '</span>' : '';
             rows.push('<tr><td>' + EW.escapeHtml(verdictLabel) + '</td><td>' + EW.escapeHtml(EW.ifaceLabelShort(dk)) + ' (' + EW.escapeHtml(dk) + ')' + EW.escapeHtml(viaText) + tableText + '</td></tr>');
         }
     } else if (data.default_route && data.default_route.dev) {

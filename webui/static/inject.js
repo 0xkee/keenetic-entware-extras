@@ -583,7 +583,7 @@
             if (!iframe) {
                 iframe = document.createElement('iframe');
                 iframe.id = 'entware-iframe';
-                iframe.style.cssText = 'width:100%;height:100%;border:none;min-height:calc(100vh - 64px);background:var(--background, #1b2434);display:block;';
+                iframe.style.cssText = 'width:100%;height:100%;border:none;min-height:calc(100vh - 64px);background:var(--dashboard-background, #1b2434);display:block;';
                 // Send stock CSS URL to iframe for theme resilience
                 iframe.onload = function() { sendCSSUrlToIframe(iframe); };
                 iframe.src = item.url;   // before append: initial load adds no history entry

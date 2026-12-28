@@ -7,6 +7,11 @@ Versioning: [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.52.3] - 2026-12-28
+
+### Changed
+- The other 11 languages have technical terms too, as Russian in 0.52.2: names of fields, settings and buttons, for example "Outgoing interface" instead of "Exit", "Rollback" instead of "Return"
+
 ## [0.52.2] - 2026-12-28
 
 ### Changed
